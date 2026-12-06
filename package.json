@@ -1,0 +1,12 @@
+{
+  "name": "wave-visualizer",
+  "private": true,
+  "description": "Interactive waves, sound and circuits for middle-school students",
+  "scripts": {
+    "start": "node server.js",
+    "test:contrast": "node tests/contrast.js"
+  },
+  "devDependencies": {
+    "playwright": "^1.49.0"
+  }
+}

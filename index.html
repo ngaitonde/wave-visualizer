@@ -18,7 +18,7 @@
 @font-face{font-family:"Kalam";src:url("fonts/kalam-700.woff2") format("woff2");font-weight:700;font-display:swap}
 @font-face{font-family:"Caveat";src:url("fonts/caveat.woff2") format("woff2");font-weight:400 700;font-display:swap}
 :root{
-  --ink:#26283a; --pen:#1f3f8f; --pencil:#5d6170; --faint:#8c8f9b;
+  --ink:#26283a; --pen:#1f3f8f; --pencil:#5d6170; --faint:#6b6e79;
   --paper:#fffef8; --ml:62px; --pad:92px; --rule:#bcd3ec; --margin:#e7a1a1; --rule-gap:32px;
   --hl:#fff176; --hl-pink:#ffc1dc; --hl-green:#c8f5b4; --hl-blue:#c4e4ff;
   --card:#ffffff; --sticky:#fff59d; --line:#d9d3c4; --btn:#ffffff; --on-pen:#ffffff; --card-rule:#f2a2a2; --tab-ink:#26283a; --tape:rgba(255,255,255,.55);
@@ -32,14 +32,21 @@
 /* dark theme: a chalkboard. Chalk-coloured writing, dim highlighter, slate cards */
 :root[data-theme=dark]{
   color-scheme:dark;
-  --ink:#ecebe4; --pen:#f3dc7a; --pencil:#b4bdb8; --faint:#8b958f;
+  --ink:#ecebe4; --pen:#f3dc7a; --pencil:#b4bdb8; --faint:#aab3ae;
   --paper:#25312d; --rule:rgba(255,255,255,.07); --margin:rgba(255,138,128,.38);
   --hl:rgba(255,226,64,.30); --hl-pink:rgba(255,120,180,.32); --hl-green:rgba(120,220,120,.28); --hl-blue:rgba(110,180,255,.30);
   --card:#2d3b36; --sticky:#3d3b27; --line:#475a52; --btn:#34443e; --on-pen:#1c2420; --card-rule:rgba(255,138,128,.45);
   --ok:#8fdc8f; --bad:#ff9a8f; --tape:rgba(255,255,255,.14);
   --blue:#8fb8ff; --orange:#ffab73; --purple:#c9adff; --green:#86e39a; --red:#ff9090;
 }
-/* inline colours set from the drawing palette: lighten them on the chalkboard */
+/* inline colours come from the drawing palette (bright, made for lines). As text they need
+   a darker shade on paper and a lighter one on the chalkboard. Run tests/contrast.js after colour changes. */
+:root:not([data-theme=dark]) [style*="color:#2563eb"]{color:#1d4ed8!important}
+:root:not([data-theme=dark]) [style*="color:#ea580c"]{color:#c2410c!important}
+:root:not([data-theme=dark]) [style*="color:#16a34a"]{color:#15803d!important}
+:root:not([data-theme=dark]) [style*="color:#dc2626"]{color:#b91c1c!important}
+/* colour-coded words already stand out: no highlighter behind them */
+.explain b[style*="color:"],.tut-say b[style*="color:"],.hint b[style*="color:"]{background:none!important}
 :root[data-theme=dark] [style*="color:#2563eb"]{color:var(--blue)!important}
 :root[data-theme=dark] [style*="color:#ea580c"]{color:var(--orange)!important}
 :root[data-theme=dark] [style*="color:#7c3aed"]{color:var(--purple)!important}
@@ -146,12 +153,13 @@ button.pause{min-width:100px}
 button.pause:disabled{background:var(--btn);border-color:var(--line);color:var(--faint);cursor:default}
 button.pre{display:block;width:100%;text-align:left;border:0;background:none;padding:3px 2px;font-size:19px;color:var(--pen);cursor:pointer}
 button.pre::before{content:"→ ";color:var(--pencil)}
-button.pre:hover{text-decoration:underline wavy var(--orange) 1.5px;text-underline-offset:4px}
+button.pre:hover{text-decoration:underline var(--orange) 1.5px;text-underline-offset:4px}
 .hint{font-size:16.5px;color:var(--pencil);margin-top:6px}
 .read{font-size:19px}
-.read div{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px dashed var(--line)}
+.read div{display:flex;justify-content:space-between;align-items:baseline;padding:3px 0;border-bottom:1px dashed var(--line)}
 .read div:last-child{border:0}
-.read b{font-weight:400;color:var(--pen);background:linear-gradient(transparent 55%,var(--hl-green) 55%);padding:0 4px}
+.read span{min-width:0}
+.read b{white-space:nowrap;flex:none;margin-left:8px;font-weight:400;color:var(--pen);background:linear-gradient(transparent 55%,var(--hl-green) 55%);padding:0 4px}
 label.chk{display:flex;gap:8px;align-items:center;font-size:19px;margin:6px 0}
 label.chk input{width:18px;height:18px;accent-color:var(--pen)}
 .eq{font-family:var(--hand);font-size:20px;background:var(--btn);border:2px dashed var(--line);border-radius:var(--sketch);padding:6px 12px;margin-top:6px;color:var(--pen)}
@@ -190,7 +198,7 @@ button.lesson small{color:var(--faint);font-size:16px}
 .tut-opts button.wrong{border-color:var(--bad);color:var(--bad);text-decoration:line-through}
 .tut-msg{color:var(--bad);font-size:18px;margin-top:6px;min-height:1em}
 .tut-hintbox{margin:6px 0}
-.tut-hint{border:0;background:none;color:var(--pen);padding:0;font-size:19px;cursor:pointer;text-decoration:underline wavy;text-decoration-thickness:1.5px;text-underline-offset:4px}
+.tut-hint{border:0;background:none;color:var(--pen);padding:0;font-size:19px;cursor:pointer;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:4px}
 .tut-hinttext{display:none;padding:4px 0;color:var(--ink)}
 .tut-hinttext::before{content:"hint: ";font-family:var(--marker);font-weight:700;font-size:24px;color:var(--orange)}
 .tut-show{border:2px solid var(--pen);background:var(--btn);color:var(--pen);border-radius:var(--sketch);padding:0 12px;font-size:17px;cursor:pointer;margin-left:6px}
@@ -316,7 +324,10 @@ function poly(g, P, xs, ys, color, lw = 3) {
 function hline(g, P, yv, color, dash = [6, 5], lw = 1.5) { P.clip(() => { g.strokeStyle = color; g.lineWidth = lw; g.setLineDash(dash); g.beginPath(); g.moveTo(P.box.x, P.Y(yv)); g.lineTo(P.box.x + P.box.w, P.Y(yv)); g.stroke(); g.setLineDash([]); }); }
 function vline(g, P, xv, color, dash = [6, 5], lw = 1.5) { P.clip(() => { g.strokeStyle = color; g.lineWidth = lw; g.setLineDash(dash); g.beginPath(); g.moveTo(P.X(xv), P.box.y); g.lineTo(P.X(xv), P.box.y + P.box.h); g.stroke(); g.setLineDash([]); }); }
 function dotAt(g, P, xv, yv, color, r = 6) { g.beginPath(); g.arc(P.X(xv), P.Y(yv), r, 0, TAU); g.fillStyle = color; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); }
-function text(g, s, x, y, color = '#334155', font = '600 14px "Hand Digits", "Kalam", system-ui', align = 'left', base = 'middle') { g.font = font; g.fillStyle = color; g.textAlign = align; g.textBaseline = base; g.fillText(s, x, y); }
+// line colours are bright; text drawn in them needs a darker shade to stay readable (≥ 4.5:1 on white,
+// and after the dark theme's invert filter on the chalkboard). tests/contrast.js checks this table.
+const TEXT_INK = { '#2563eb': '#1d4ed8', '#ea580c': '#c2410c', '#16a34a': '#15803d', '#dc2626': '#b91c1c', '#94a3b8': '#5f6b7d', '#64748b': '#56627a', '#b45309': '#a3470a', '#0f766e': '#0f766e' };
+function text(g, s, x, y, color = '#334155', font = '600 14px "Hand Digits", "Kalam", system-ui', align = 'left', base = 'middle') { g.font = font; g.fillStyle = TEXT_INK[color] || color; g.textAlign = align; g.textBaseline = base; g.fillText(s, x, y); }
 function legend(g, x, y, items) { let cx = x; items.forEach(([c, s]) => { g.fillStyle = c; g.beginPath(); g.arc(cx + 5, y, 5, 0, TAU); g.fill(); text(g, s, cx + 14, y, '#334155', '600 14px "Hand Digits", "Kalam", system-ui'); cx += 24 + g.measureText(s).width; }); }
 function arrowH(g, x0, x1, y, color, label) {
   g.strokeStyle = color; g.fillStyle = color; g.lineWidth = 2;
@@ -861,7 +872,7 @@ function loop(now) {
     el: { V: sV.el, R: sR.el, F: sF.el, src: srcSeg.el, read: c2 }
   };
   const c3 = card(T.panel, 'Water-pipe picture', 'learnish');
-  c3.append(el('div', { class: 'hint', style: 'font-size:14px;color:#334155' }, '<b>Voltage</b> = water pressure. <b>Current</b> = how much water flows. <b>Resistance</b> = a narrow pipe: harder to push water through, so less flows.<br><b>Ohm’s Law:</b> I = V ÷ R'));
+  c3.append(el('div', { class: 'hint', style: 'font-size:16px;color:var(--ink)' }, '<b>Voltage</b> = water pressure. <b>Current</b> = how much water flows. <b>Resistance</b> = a narrow pipe: harder to push water through, so less flows.<br><b>Ohm’s Law:</b> I = V ÷ R'));
 
   T.render = (now, dt) => {
     const V = sV.value, R = sR.value, f = sF.value, ac = st.src === 'ac';
@@ -902,7 +913,7 @@ function loop(now) {
   const ro = readouts(c2, ['Time constant  τ = R × C', 'Charge reached by 1 s', 'Right now: capacitor voltage', 'Right now: stored charge Q = C × V']);
   T.api = { s: { V: sV, R: sR, C: sC }, get: { tau: () => sR.value * sC.value }, el: { V: sV.el, R: sR.el, C: sC.el, read: c2, graph: cv } };
   const c3 = card(T.panel, 'Bucket picture', 'learnish');
-  c3.append(el('div', { class: 'hint', style: 'font-size:14px;color:#334155' }, 'A capacitor is a <b>bucket for charge</b>. The resistor is the <b>narrow hose</b> filling it. Big bucket (C) or narrow hose (R) = slow to fill. After <b>one τ</b> it’s about <b>63%</b> full; after <b>5τ</b> it’s basically full.'));
+  c3.append(el('div', { class: 'hint', style: 'font-size:16px;color:var(--ink)' }, 'A capacitor is a <b>bucket for charge</b>. The resistor is the <b>narrow hose</b> filling it. Big bucket (C) or narrow hose (R) = slow to fill. After <b>one τ</b> it’s about <b>63%</b> full; after <b>5τ</b> it’s basically full.'));
 
   T.render = (now, dt) => {
     const Vs = sV.value, R = sR.value, C = sC.value, tau = R * C, ON = 1;

@@ -42,10 +42,24 @@ It works with a mouse or a touchscreen.
 index.html          the app: styles, graphs, sound, tutorials, challenges, About page
 server.js           small Node server: serves the page and fonts, collects usage events, exposes metrics
 fonts/              self-hosted handwriting fonts (Kalam, Caveat) and their licences
+tests/contrast.js   contrast check for the light and dark themes (npm run test:contrast)
+package.json        dev-only: Playwright for the contrast check (the app itself has no dependencies)
 Dockerfile          runs server.js
 docker-compose.yml  runs the container
 README.md           this file
 ```
+
+## Light and dark themes
+
+The gear at the top right switches between a light theme (ruled paper), a dark theme (chalkboard) and Auto, which follows the device setting. Text must stay readable in both, at WCAG AA contrast (4.5:1 for normal text, 3:1 for large text). After changing colours, styles or drawing code, run the contrast check:
+
+```
+npm install
+npx playwright install chromium
+npm run test:contrast
+```
+
+It opens every tab in both themes, checks all visible text against what is actually behind it (including highlighter strokes and the sticky note), and checks the colours used for text on the graphs. It exits with an error and lists anything below the limit.
 
 ## Fonts
 
