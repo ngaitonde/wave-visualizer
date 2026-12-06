@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wave Lab – see, hear and build waves</title>
+<style>
+:root{--blue:#2563eb;--orange:#ea580c;--purple:#7c3aed;--green:#16a34a;--red:#dc2626;--ink:#1e293b;--mute:#64748b;--bg:#f1f5f9;--card:#fff;--line:#e2e8f0}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.45}
+header{background:linear-gradient(135deg,#1e3a8a,#7c3aed);color:#fff;padding:16px 24px}
+header h1{margin:0;font-size:28px}
+header p{margin:2px 0 0;opacity:.9}
+nav{display:flex;gap:6px;flex-wrap:wrap;padding:12px 24px 0;max-width:1280px;margin:0 auto}
+nav button{border:0;background:#e2e8f0;color:var(--ink);padding:10px 16px;border-radius:12px 12px 0 0;font-size:16px;font-weight:600;cursor:pointer}
+nav button.on{background:#fff;color:var(--blue);box-shadow:0 -2px 0 var(--blue) inset}
+main{max-width:1280px;margin:0 auto;padding:0 24px 40px}
+.tab{display:none;grid-template-columns:minmax(0,1fr) 340px;gap:16px;background:#fff;padding:16px;border-radius:0 12px 12px 12px;box-shadow:0 1px 4px #0001}
+.tab.on{display:grid}
+@media(max-width:960px){.tab.on{grid-template-columns:1fr}}
+canvas{width:100%;display:block;border-radius:10px}
+canvas.big{height:340px;background:#f8fafc}
+canvas.tall{height:430px;background:#f8fafc}
+canvas.circ{height:150px;background:#f8fafc;margin-bottom:10px}
+.row{display:flex;gap:14px;margin-top:12px;align-items:stretch;flex-wrap:wrap}
+canvas.circle{width:230px;height:230px;background:#f8fafc;flex:none}
+.explain{flex:1;min-width:240px;background:#eff6ff;border-radius:10px;padding:12px 14px}
+.explain b{color:var(--blue)}
+.panel{display:flex;flex-direction:column;gap:12px}
+.card{border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.card h3{margin:0 0 8px;font-size:15px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}
+.ctl{margin:8px 0}
+.lab{display:flex;justify-content:space-between;font-weight:600;font-size:15px}
+.lab b{font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:28px;accent-color:var(--blue)}
+.seg{display:flex;border:2px solid var(--blue);border-radius:10px;overflow:hidden;margin:6px 0}
+.seg button{flex:1;border:0;background:#fff;color:var(--blue);padding:8px 6px;font-size:14px;font-weight:600;cursor:pointer}
+.seg button.on{background:var(--blue);color:#fff}
+button.play,button.pre{width:100%;border:0;border-radius:10px;padding:10px;font-size:16px;font-weight:700;cursor:pointer;background:var(--green);color:#fff;margin-top:6px}
+button.play.on{background:var(--red)}
+button.pre{background:#ede9fe;color:#5b21b6;font-size:14px;padding:8px;margin-top:5px;text-align:left}
+.hint{font-size:13px;color:var(--mute);margin-top:4px}
+.read{font-variant-numeric:tabular-nums}
+.read div{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px dashed var(--line)}
+.read div:last-child{border:0}
+.read b{color:var(--blue)}
+.challenges{background:#f5f3ff;border-color:#ddd6fe}
+.challenges h3{display:flex;justify-content:space-between}
+.cprog{text-transform:none;letter-spacing:0;color:#6d28d9}
+button.lesson.chal:hover{background:#ede9fe}
+button.lesson.chal .ln{background:#ddd6fe}
+.tut-stars{font-size:14px}
+header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+#trophies{background:#ffffff26;border-radius:999px;padding:6px 14px;font-weight:700}
+.toast{position:fixed;top:18px;left:50%;transform:translateX(-50%);background:#7c3aed;color:#fff;padding:14px 24px;border-radius:14px;font-size:18px;font-weight:700;box-shadow:0 8px 30px #0004;z-index:99;animation:pop .4s ease-out;transition:opacity .6s}
+.toast.out{opacity:0}
+@keyframes pop{0%{transform:translateX(-50%) scale(.6)}70%{transform:translateX(-50%) scale(1.08)}100%{transform:translateX(-50%) scale(1)}}
+label.chk{display:flex;gap:8px;align-items:center;font-weight:600;font-size:15px;margin:6px 0}
+.eq{font-family:ui-monospace,Menlo,Consolas,monospace;background:#f1f5f9;border-radius:8px;padding:8px 10px;font-size:14px;margin-top:6px}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:4px}
+.bar{display:flex;gap:14px;align-items:center;margin-top:10px;flex-wrap:wrap}
+button.pause{border:0;border-radius:10px;padding:9px 18px;font-size:16px;font-weight:700;cursor:pointer;background:var(--orange);color:#fff;min-width:110px}
+button.pause:disabled{background:#cbd5e1;cursor:default}
+/* guided tutorials */
+.tut{display:none;background:linear-gradient(180deg,#fff7ed,#fffbeb);border:2px solid #f59e0b;border-radius:14px;padding:14px 16px;margin-bottom:14px;font-size:17px;box-shadow:0 4px 14px #f59e0b33}
+.tut-head{display:flex;align-items:center;gap:12px;margin-bottom:8px;flex-wrap:wrap}
+.tut-head>b{font-size:18px;color:#9a3412}
+.tut-dots{display:flex;gap:5px}
+.tut-dots i{width:10px;height:10px;border-radius:50%;background:#fed7aa}
+.tut-dots i.past{background:#fb923c}
+.tut-dots i.now{background:#ea580c;transform:scale(1.35)}
+.tut-n{color:var(--mute);font-size:13px;flex:1}
+.tut-x{border:0;background:none;font-size:20px;cursor:pointer;color:var(--mute)}
+.tut-say{margin:4px 0 8px}
+.tut-do{background:#fff;border-left:5px solid var(--blue);padding:8px 12px;border-radius:8px;margin:8px 0}
+.tut-q{font-weight:600;margin:8px 0}
+.tut-opts{display:flex;gap:8px;flex-wrap:wrap}
+.tut-opts button{border:2px solid #c4b5fd;background:#fff;border-radius:10px;padding:8px 18px;font-size:16px;font-weight:600;cursor:pointer}
+.tut-opts button.right{background:#dcfce7;border-color:#16a34a}
+.tut-opts button.wrong{background:#fee2e2;border-color:#dc2626;animation:shake .3s}
+.tut-msg{color:#b91c1c;font-weight:600;margin-top:6px;min-height:1em}
+.tut-hintbox{margin:8px 0}
+.tut-hint{border:2px dashed #f59e0b;background:#fff;color:#92400e;border-radius:10px;padding:6px 14px;font-size:15px;font-weight:700;cursor:pointer}
+.tut-hinttext{display:none;background:#fef3c7;border-radius:8px;padding:8px 12px;color:#78350f}
+.tut-show{border:0;background:#7c3aed;color:#fff;border-radius:8px;padding:5px 12px;font-size:14px;font-weight:700;cursor:pointer;margin-left:6px}
+.tut-ok{display:none;background:#dcfce7;border-radius:8px;padding:8px 12px;margin:8px 0;color:#14532d}
+.tut-foot{display:flex;align-items:center;gap:12px;margin-top:10px}
+.tut-foot button{border:0;border-radius:10px;padding:9px 18px;font-size:16px;font-weight:700;cursor:pointer}
+.tut-back{background:#e2e8f0;color:var(--ink)}
+.tut-next{background:var(--orange);color:#fff}
+.tut-foot button:disabled{opacity:.4;cursor:default}
+.tut-skip{color:var(--mute);font-size:13px}
+.glow{outline:3px solid #f59e0b;outline-offset:3px;border-radius:10px;animation:glow 1.2s ease-in-out infinite}
+@keyframes glow{50%{outline-color:#fde68a}}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.lessons{background:#fff7ed;border-color:#fed7aa}
+button.lesson{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:#fff;border-radius:10px;padding:8px 10px;margin-top:6px;font-size:15px;font-weight:600;cursor:pointer;color:var(--ink);box-shadow:0 1px 2px #0001}
+button.lesson:hover{background:#ffedd5}
+button.lesson .ln{width:26px;height:26px;border-radius:50%;background:#fed7aa;display:grid;place-items:center;flex:none;font-size:13px}
+button.lesson .lt{flex:1}
+button.lesson small{color:var(--mute);font-weight:500}
+</style>
+</head>
+<body>
+<header>
+  <div>
+  <h1>🌊 Wave Lab</h1>
+  <p>Drag the sliders. Watch the waves. Hear the sound. Build a circuit. Figure out the rules.</p>
+  </div>
+  <div id="trophies"></div>
+</header>
+<nav id="tabs"></nav>
+<main id="main"></main>
+
+<script>
+/* ================= helpers ================= */
+const TAU = Math.PI * 2;
+const el = (tag, attrs = {}, html) => { const e = document.createElement(tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (html != null) e.innerHTML = html; return e; };
+const COL = { blue: '#2563eb', orange: '#ea580c', purple: '#7c3aed', green: '#16a34a', red: '#dc2626', grey: '#94a3b8' };
+
+const fmt = {
+  t(s) { if (s === 0) return '0'; const a = Math.abs(s); if (a >= 1) return +s.toFixed(2) + ' s'; if (a >= 1e-3) return +(s * 1e3).toPrecision(3) + ' ms'; return +(s * 1e6).toPrecision(3) + ' µs'; },
+  hz(f) { if (f >= 1e6) return +(f / 1e6).toPrecision(3) + ' MHz'; if (f >= 1e3) return +(f / 1e3).toPrecision(3) + ' kHz'; return +f.toPrecision(3) + ' Hz'; },
+  r(o) { if (o >= 1e6) return +(o / 1e6).toPrecision(3) + ' MΩ'; if (o >= 1e3) return +(o / 1e3).toPrecision(3) + ' kΩ'; return +o.toPrecision(3) + ' Ω'; },
+  c(F) { if (F >= 1e-3) return +(F * 1e3).toPrecision(3) + ' mF'; if (F >= 1e-6) return +(F * 1e6).toPrecision(3) + ' µF'; if (F >= 1e-9) return +(F * 1e9).toPrecision(3) + ' nF'; return +(F * 1e12).toPrecision(3) + ' pF'; },
+  i(A) { const a = Math.abs(A); if (a >= 1) return +A.toPrecision(3) + ' A'; if (a >= 1e-3) return +(A * 1e3).toPrecision(3) + ' mA'; return +(A * 1e6).toPrecision(3) + ' µA'; },
+  p(W) { if (W >= 1) return +W.toPrecision(3) + ' W'; if (W >= 1e-3) return +(W * 1e3).toPrecision(3) + ' mW'; return +(W * 1e6).toPrecision(3) + ' µW'; },
+  n(v, d = 2) { return (+v.toFixed(d)).toString(); }
+};
+const NOTES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+function noteName(f) {
+  const n = Math.round(12 * Math.log2(f / 440)) + 69;
+  const exact = 440 * Math.pow(2, (n - 69) / 12);
+  const cents = Math.round(1200 * Math.log2(f / exact));
+  return { name: NOTES[((n % 12) + 12) % 12] + (Math.floor(n / 12) - 1), cents };
+}
+function setHTML(node, html) { if (node._h !== html) { node._h = html; node.innerHTML = html; } }
+
+/* ----- canvas ----- */
+function fit(c) {
+  const r = c.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+  const w = Math.round(r.width * d), h = Math.round(r.height * d);
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  const g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0);
+  return { g, w: r.width, h: r.height };
+}
+function niceTicks(a, b, n) {
+  const raw = (b - a) / n, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p;
+  const step = (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p, out = [];
+  for (let v = Math.ceil(a / step - 1e-9) * step; v <= b + step * 1e-6; v += step) out.push(+v.toPrecision(12));
+  return out;
+}
+function plot(g, box, o) {
+  const { x, y, w, h } = box;
+  const X = v => o.xlog ? x + w * Math.log(v / o.x0) / Math.log(o.x1 / o.x0) : x + w * (v - o.x0) / (o.x1 - o.x0);
+  const Y = v => y + h * (1 - (v - o.y0) / (o.y1 - o.y0));
+  g.save();
+  g.fillStyle = '#fff'; g.fillRect(x, y, w, h);
+  g.font = '12px system-ui'; g.lineWidth = 1;
+  let xt;
+  if (o.xlog) { xt = []; for (let k = Math.ceil(Math.log10(o.x0)); k <= Math.log10(o.x1) + 1e-9; k++) xt.push(Math.pow(10, k)); }
+  else xt = niceTicks(o.x0, o.x1, o.xn || 8);
+  const yt = o.yticks || niceTicks(o.y0, o.y1, o.yn || 4);
+  g.textAlign = 'center'; g.textBaseline = 'top';
+  xt.forEach(v => { const px = X(v); g.strokeStyle = '#e2e8f0'; g.beginPath(); g.moveTo(px, y); g.lineTo(px, y + h); g.stroke(); g.fillStyle = '#64748b'; g.fillText((o.xf || String)(v), px, y + h + 4); });
+  g.textAlign = 'right'; g.textBaseline = 'middle';
+  yt.forEach(v => { const py = Y(v); g.strokeStyle = '#e2e8f0'; g.beginPath(); g.moveTo(x, py); g.lineTo(x + w, py); g.stroke(); g.fillStyle = '#64748b'; g.fillText((o.yf || String)(v), x - 6, py); });
+  if (o.y0 < 0 && o.y1 > 0) { g.strokeStyle = '#94a3b8'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, Y(0)); g.lineTo(x + w, Y(0)); g.stroke(); }
+  g.strokeStyle = '#cbd5e1'; g.lineWidth = 1; g.strokeRect(x, y, w, h);
+  g.fillStyle = '#475569'; g.font = '600 12px system-ui';
+  if (o.xl) { g.textAlign = 'right'; g.textBaseline = 'bottom'; g.fillText(o.xl, x + w - 4, y + h - 4); }
+  if (o.yl) { g.save(); g.translate(14, y + h / 2); g.rotate(-Math.PI / 2); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(o.yl, 0, 0); g.restore(); }
+  g.restore();
+  return { X, Y, box, xlog: o.xlog, o, clip(fn) { g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); fn(); g.restore(); } };
+}
+function curve(g, P, fn, color, lw = 3, dash) {
+  const steps = Math.max(60, Math.ceil(P.box.w / 1.5)), { x0, x1 } = P.o;
+  P.clip(() => {
+    g.beginPath();
+    for (let i = 0; i <= steps; i++) {
+      const v = P.xlog ? x0 * Math.pow(x1 / x0, i / steps) : x0 + (x1 - x0) * i / steps;
+      const px = P.X(v), py = P.Y(fn(v)); i ? g.lineTo(px, py) : g.moveTo(px, py);
+    }
+    g.strokeStyle = color; g.lineWidth = lw; g.lineJoin = 'round'; g.setLineDash(dash || []); g.stroke(); g.setLineDash([]);
+  });
+}
+function poly(g, P, xs, ys, color, lw = 3) {
+  P.clip(() => { g.beginPath(); xs.forEach((x, i) => { const px = P.X(x), py = P.Y(ys[i]); i ? g.lineTo(px, py) : g.moveTo(px, py); }); g.strokeStyle = color; g.lineWidth = lw; g.lineJoin = 'round'; g.stroke(); });
+}
+function hline(g, P, yv, color, dash = [6, 5], lw = 1.5) { P.clip(() => { g.strokeStyle = color; g.lineWidth = lw; g.setLineDash(dash); g.beginPath(); g.moveTo(P.box.x, P.Y(yv)); g.lineTo(P.box.x + P.box.w, P.Y(yv)); g.stroke(); g.setLineDash([]); }); }
+function vline(g, P, xv, color, dash = [6, 5], lw = 1.5) { P.clip(() => { g.strokeStyle = color; g.lineWidth = lw; g.setLineDash(dash); g.beginPath(); g.moveTo(P.X(xv), P.box.y); g.lineTo(P.X(xv), P.box.y + P.box.h); g.stroke(); g.setLineDash([]); }); }
+function dotAt(g, P, xv, yv, color, r = 6) { g.beginPath(); g.arc(P.X(xv), P.Y(yv), r, 0, TAU); g.fillStyle = color; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); }
+function text(g, s, x, y, color = '#334155', font = '600 13px system-ui', align = 'left', base = 'middle') { g.font = font; g.fillStyle = color; g.textAlign = align; g.textBaseline = base; g.fillText(s, x, y); }
+function legend(g, x, y, items) { let cx = x; items.forEach(([c, s]) => { g.fillStyle = c; g.beginPath(); g.arc(cx + 5, y, 5, 0, TAU); g.fill(); text(g, s, cx + 14, y, '#334155', '600 13px system-ui'); cx += 24 + g.measureText(s).width; }); }
+function arrowH(g, x0, x1, y, color, label) {
+  g.strokeStyle = color; g.fillStyle = color; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.moveTo(x0, y - 6); g.lineTo(x0, y + 6); g.moveTo(x1, y - 6); g.lineTo(x1, y + 6); g.stroke();
+  if (label) { g.font = '700 13px system-ui'; const tw = g.measureText(label).width; if (tw + 30 < x1 - x0) text(g, label, (x0 + x1) / 2, y - 11, color, '700 13px system-ui', 'center'); else text(g, label, x1 + 16, y, color, '700 13px system-ui', 'left'); }
+}
+
+/* ----- UI widgets ----- */
+function slider(parent, o) {
+  let { min, max, log, step, value } = o, val = value;
+  const wrap = el('div', { class: 'ctl' });
+  const lab = el('div', { class: 'lab' }, `<span style="color:${o.color || 'inherit'}">${o.label}</span><b></b>`);
+  const inp = el('input', { type: 'range', min: 0, max: 1000, step: 1 });
+  wrap.append(lab, inp); parent.append(wrap);
+  const out = lab.querySelector('b');
+  const toVal = p => { let v = log ? min * Math.pow(max / min, p / 1000) : min + (max - min) * p / 1000; if (log) v = +v.toPrecision(3); else if (step) v = Math.round(v / step) * step; return +v.toPrecision(10); };
+  const toPos = v => log ? 1000 * Math.log(v / min) / Math.log(max / min) : 1000 * (v - min) / (max - min);
+  const show = () => { inp.value = toPos(val); out.textContent = o.fmt ? o.fmt(val) : val; };
+  inp.addEventListener('input', () => { val = toVal(+inp.value); out.textContent = o.fmt ? o.fmt(val) : val; o.onInput && o.onInput(val); });
+  show();
+  return {
+    get value() { return val; },
+    // clamp + round a value the same way the slider would (used when dragging on a graph)
+    snap(v) { v = Math.min(max, Math.max(min, v)); if (log) v = +v.toPrecision(3); else if (step) v = Math.round(v / step) * step; return +v.toPrecision(10); },
+    set(v) { val = v; show(); },
+    configure(c) { min = c.min; max = c.max; log = !!c.log; step = c.step; val = c.value != null ? c.value : Math.min(max, Math.max(min, val)); show(); },
+    el: wrap
+  };
+}
+function seg(parent, opts, val, cb) {
+  const d = el('div', { class: 'seg' }), bs = [];
+  const set = k => bs.forEach(([kk, b]) => b.classList.toggle('on', kk === k));
+  opts.forEach(([k, l]) => { const b = el('button', { type: 'button' }, l); b.onclick = () => { set(k); cb(k); }; d.append(b); bs.push([k, b]); });
+  set(val); parent.append(d); return { set, choose(k) { set(k); cb(k); }, el: d };
+}
+function checkbox(parent, label, checked) { const l = el('label', { class: 'chk' }); const i = el('input', { type: 'checkbox' }); i.checked = checked; l.append(i, label); parent.append(l); return i; }
+function card(panel, title, cls = '') { const c = el('div', { class: 'card ' + cls }); if (title) c.append(el('h3', {}, title)); panel.append(c); return c; }
+function readouts(parent, rows) {
+  const d = el('div', { class: 'read' }); parent.append(d);
+  const nodes = rows.map(r => { const row = el('div', {}, `<span>${r}</span><b></b>`); d.append(row); return row.querySelector('b'); });
+  return vals => vals.forEach((v, i) => { if (nodes[i].textContent !== v) nodes[i].textContent = v; });
+}
+
+/* ----- sound ----- */
+const Sound = {
+  ctx: null, owner: null, nodes: [], master: null,
+  start(tones, owner) {
+    this.stop();
+    if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    this.ctx.resume();
+    const c = this.ctx; this.master = c.createGain(); this.master.gain.value = 0; this.master.connect(c.destination);
+    this.master.gain.setTargetAtTime(1, c.currentTime, 0.02);
+    this.nodes = tones.map(t => { const o = c.createOscillator(), g = c.createGain(); o.connect(g); g.connect(this.master); const n = { o, g, phi: null }; this.apply(n, t, true); o.start(); return n; });
+    this.owner = owner;
+  },
+  apply(n, t, first) {
+    const c = this.ctx, f = Math.min(20000, Math.max(20, t.f)), a = Math.min(1, Math.max(0, t.a)) * 0.18;
+    if (first) { n.o.frequency.value = f; n.g.gain.value = a; } else { n.o.frequency.setTargetAtTime(f, c.currentTime, 0.01); n.g.gain.setTargetAtTime(a, c.currentTime, 0.01); }
+    if (n.phi !== t.phi) { const p = t.phi || 0; n.o.setPeriodicWave(c.createPeriodicWave(new Float32Array([0, Math.sin(p)]), new Float32Array([0, Math.cos(p)]))); n.phi = t.phi; }
+  },
+  update(tones) { if (tones.length !== this.nodes.length) { this.start(tones, this.owner); return; } tones.forEach((t, i) => this.apply(this.nodes[i], t)); },
+  stop() {
+    if (!this.owner) return;
+    const c = this.ctx, m = this.master, ns = this.nodes;
+    m.gain.setTargetAtTime(0, c.currentTime, 0.02);
+    setTimeout(() => { ns.forEach(n => { try { n.o.stop(); } catch (e) { } }); m.disconnect(); }, 150);
+    this.nodes = []; this.owner = null;
+  }
+};
+const soundBtns = [];
+function soundBtn(parent, getTones, hint) {
+  const b = el('button', { class: 'play', type: 'button' }, '🔊 Play sound');
+  const note = el('div', { class: 'hint' }, hint || '');
+  parent.append(b, note);
+  b.onclick = () => { if (Sound.owner === b) Sound.stop(); else { const t = getTones(); if (t) Sound.start(t, b); } };
+  const api = {
+    note, btn: b,
+    tick() {
+      const on = Sound.owner === b;
+      const label = on ? '⏹ Stop sound' : '🔊 Play sound';
+      if (b.textContent !== label) { b.textContent = label; b.classList.toggle('on', on); }
+      if (on) { const t = getTones(); if (t) Sound.update(t); else Sound.stop(); }
+    }
+  };
+  soundBtns.push(api); return api;
+}
+
+/* ----- guided tutorials ----- */
+const near = (a, b, tol = 0.03) => Math.abs(a - b) <= Math.abs(b) * tol + 1e-9;
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { } } };
+// Apply settings to a tab: mode-style options first (they can reset slider ranges), then sliders.
+function setVals(T, o) {
+  for (const k in o) if (T.api.opts && T.api.opts[k]) T.api.opts[k](o[k]);
+  for (const k in o) if (T.api.s[k]) T.api.s[k].set(o[k]);
+}
+const Tut = {
+  T: null, L: null, i: 0, done: false,
+  open(T, L) { this.close(); this.T = T; this.L = L; T.tut.style.display = 'block'; this.go(0); T.tut.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); },
+  close() { if (!this.T) return; this.T.tut.style.display = 'none'; this.unglow(); this.T = null; this.L = null; },
+  vals() { const a = {}, api = this.T.api; for (const k in api.s) a[k] = api.s[k].value; for (const k in api.get || {}) a[k] = api.get[k](); return a; },
+  unglow() { document.querySelectorAll('.glow').forEach(e => e.classList.remove('glow')); },
+  go(i) {
+    const T = this.T, L = this.L, st = L.steps[i];
+    this.i = i; this.done = !st.check && !st.quiz;
+    if (st.setup) setVals(T, st.setup);
+    this.unglow(); (st.glow || []).forEach(k => T.api.el[k] && T.api.el[k].classList.add('glow'));
+    const dots = L.steps.map((_, j) => `<i class="${j < i ? 'past' : j === i ? 'now' : ''}"></i>`).join('');
+    const ch = L.kind === 'challenge', many = L.steps.length > 1;
+    let h = `<div class="tut-head"><b>${ch ? '🏆 Challenge: ' : '📖 '}${L.title}</b>${ch ? `<span class="tut-stars">${'⭐'.repeat(L.stars || 1)}</span>` : ''}${many ? `<span class="tut-dots">${dots}</span><span class="tut-n">Step ${i + 1} of ${L.steps.length}</span>` : '<span class="tut-n"></span>'}<button class="tut-x" title="Close">✕</button></div>`;
+    if (st.say) h += `<div class="tut-say">${st.say}</div>`;
+    if (st.do) h += `<div class="tut-do">👉 <b>Your turn:</b> ${st.do}</div>`;
+    if (st.quiz) h += `<div class="tut-quiz"><div class="tut-q">🤔 ${st.quiz.q}</div><div class="tut-opts">${st.quiz.options.map((o, j) => `<button type="button" data-j="${j}">${o}</button>`).join('')}</div><div class="tut-msg"></div></div>`;
+    if (st.check || st.quiz) h += `<div class="tut-hintbox"><button type="button" class="tut-hint">💡 Hint</button><div class="tut-hinttext"></div></div>`;
+    h += `<div class="tut-ok"></div><div class="tut-foot">${many ? `<button type="button" class="tut-back"${i ? '' : ' disabled'}>‹ Back</button>` : ''}<span style="flex:1"></span><a href="#" class="tut-skip">${ch ? 'give up for now' : 'skip this step'}</a><button type="button" class="tut-next"></button></div>`;
+    const box = T.tut; box.innerHTML = h;
+    box.querySelector('.tut-x').onclick = () => this.close();
+    if (many) box.querySelector('.tut-back').onclick = () => this.go(i - 1);
+    box.querySelector('.tut-skip').onclick = e => { e.preventDefault(); if (ch) this.close(); else this.next(); };
+    box.querySelector('.tut-next').onclick = () => this.next();
+    const hb = box.querySelector('.tut-hint');
+    if (hb) hb.onclick = () => {
+      const ht = box.querySelector('.tut-hinttext');
+      ht.innerHTML = '💡 ' + (st.hint || 'Look for the control glowing in orange. That’s the one to change!') + (st.show && !this.done ? ' <button type="button" class="tut-show">🪄 Show me</button>' : '');
+      ht.style.display = 'block'; hb.style.display = 'none';
+      const sm = ht.querySelector('.tut-show');
+      if (sm) sm.onclick = () => { if (typeof st.show === 'function') st.show(T); else setVals(T, st.show); sm.remove(); };
+    };
+    if (st.quiz) box.querySelectorAll('.tut-opts button').forEach(b => b.onclick = () => {
+      if (+b.dataset.j === st.quiz.answer) { b.classList.add('right'); box.querySelectorAll('.tut-opts button').forEach(x => x.disabled = true); box.querySelector('.tut-msg').textContent = ''; this.complete('Correct! ' + st.quiz.why); }
+      else { b.classList.add('wrong'); box.querySelector('.tut-msg').textContent = 'Not quite. Try again!'; }
+    });
+    this.footer();
+  },
+  footer() {
+    const box = this.T.tut, n = box.querySelector('.tut-next');
+    n.textContent = this.i === this.L.steps.length - 1 ? (this.L.kind === 'challenge' ? 'Close 🏆' : 'Finish 🎉') : 'Next ›'; n.disabled = !this.done;
+    box.querySelector('.tut-skip').style.display = this.done ? 'none' : '';
+  },
+  complete(msg) {
+    this.done = true; const ok = this.T.tut.querySelector('.tut-ok'); ok.innerHTML = '✅ ' + (msg || 'Nice!'); ok.style.display = 'block'; this.footer();
+    // a challenge counts as solved the moment its last step is done
+    if (this.L.kind === 'challenge' && this.i === this.L.steps.length - 1) {
+      const first = !store.get('wl-' + this.L.id); store.set('wl-' + this.L.id, 1); refreshLessons(this.T);
+      toast(first ? `🏆 Challenge solved: ${this.L.title}!` : `🏆 Solved again: ${this.L.title}`);
+    }
+  },
+  next() { if (this.i < this.L.steps.length - 1) this.go(this.i + 1); else { store.set('wl-' + this.L.id, 1); const T = this.T; this.close(); refreshLessons(T); } },
+  tick() {
+    if (!this.T || this.done) return;
+    const st = this.L.steps[this.i]; if (!st.check) return;
+    const a = this.vals(); if (st.check(a)) this.complete(typeof st.ok === 'function' ? st.ok(a) : st.ok);
+  }
+};
+function lessons(id, list) {
+  const T = tabs.find(t => t.id === id); T.lessons = list;
+  const c = el('div', { class: 'card lessons' }); c.append(el('h3', {}, '📖 Guided tutorials'));
+  list.forEach(L => { const b = el('button', { class: 'lesson', type: 'button' }); b.onclick = () => Tut.open(T, L); L.btn = b; c.append(b); });
+  T.panel.prepend(c); refreshLessons(T);
+}
+function challenges(id, list) {
+  const T = tabs.find(t => t.id === id); T.challenges = list;
+  const c = el('div', { class: 'card challenges' }); c.append(el('h3', {}, '🏆 Challenges <span class="cprog"></span>'));
+  c.append(el('div', { class: 'hint', style: 'margin:-2px 0 4px' }, 'No step-by-step help here: figure it out yourself! Pick one to start.'));
+  list.forEach(L => { L.kind = 'challenge'; const b = el('button', { class: 'lesson chal', type: 'button' }); b.onclick = () => Tut.open(T, L); L.btn = b; c.append(b); });
+  T.cprog = c.querySelector('.cprog');
+  const lc = T.panel.querySelector('.lessons'); if (lc) lc.after(c); else T.panel.prepend(c);
+  refreshLessons(T);
+}
+function refreshLessons(T) {
+  (T.lessons || []).forEach((L, i) => { L.btn.innerHTML = `<span class="ln">${store.get('wl-' + L.id) ? '✅' : i + 1}</span><span class="lt">${L.title}</span><small>${L.steps.length} steps</small>`; });
+  (T.challenges || []).forEach(L => { L.btn.innerHTML = `<span class="ln">${store.get('wl-' + L.id) ? '✅' : '🏆'}</span><span class="lt">${L.title}</span><small>${'⭐'.repeat(L.stars || 1)}</small>`; });
+  if (T.cprog) T.cprog.textContent = `${T.challenges.filter(L => store.get('wl-' + L.id)).length} / ${T.challenges.length} solved`;
+  // header trophy count across all tabs
+  const all = tabs.flatMap(t => t.challenges || []), got = all.filter(L => store.get('wl-' + L.id)).length;
+  const tr = document.getElementById('trophies'); if (tr) tr.textContent = `🏆 ${got} / ${all.length} challenges solved`;
+}
+function toast(msg) {
+  const t = el('div', { class: 'toast' }, msg); document.body.append(t);
+  setTimeout(() => t.classList.add('out'), 2600); setTimeout(() => t.remove(), 3200);
+}
+
+/* ----- circuit drawing (shared) ----- */
+function drawCircuit(g, w, h, o) {
+  const L = w * 0.22, R = w * 0.78, T = 28, B = h - 24, W = R - L, H = B - T, P = 2 * (W + H), cx = (L + R) / 2, cy = (T + B) / 2;
+  g.save();
+  g.lineWidth = 3; g.strokeStyle = '#475569'; g.lineJoin = 'round';
+  g.strokeRect(L, T, W, H);
+  // resistor
+  if (o.res) {
+    g.fillStyle = '#f8fafc'; g.fillRect(cx - 46, T - 4, 92, 8);
+    g.beginPath(); g.moveTo(cx - 46, T);
+    const zs = [-34, -26, -14, -2, 10, 22, 34, 46];
+    g.lineTo(cx - 36, T); for (let i = 0; i < 6; i++) g.lineTo(cx - 30 + i * 12, T + (i % 2 ? 10 : -10)); g.lineTo(cx + 36, T); g.lineTo(cx + 46, T);
+    g.strokeStyle = '#b45309'; g.lineWidth = 3.5; g.stroke();
+    text(g, o.resLabel || 'R', cx, T - 18, '#b45309', '700 13px system-ui', 'center');
+  }
+  // capacitor on right edge
+  if (o.cap) {
+    g.fillStyle = '#f8fafc'; g.fillRect(R - 4, cy - 14, 8, 28);
+    const q = o.capCharge || 0, a = Math.min(1, Math.abs(q));
+    g.lineWidth = 5; g.lineCap = 'round';
+    g.strokeStyle = q >= 0 ? `rgba(220,38,38,${.25 + .75 * a})` : `rgba(37,99,235,${.25 + .75 * a})`; g.beginPath(); g.moveTo(R - 22, cy - 7); g.lineTo(R + 22, cy - 7); g.stroke();
+    g.strokeStyle = q >= 0 ? `rgba(37,99,235,${.25 + .75 * a})` : `rgba(220,38,38,${.25 + .75 * a})`; g.beginPath(); g.moveTo(R - 22, cy + 7); g.lineTo(R + 22, cy + 7); g.stroke();
+    g.lineCap = 'butt';
+    text(g, o.capLabel || 'C', R + 30, cy, '#0f766e', '700 13px system-ui', 'left');
+    if (Math.abs(q) > 0.05) { text(g, q >= 0 ? '+' : '−', R - 30, cy - 7, '#dc2626', '700 15px system-ui', 'center'); text(g, q >= 0 ? '−' : '+', R - 30, cy + 7, '#2563eb', '700 15px system-ui', 'center'); }
+  }
+  // source on left edge
+  g.fillStyle = '#fff'; g.strokeStyle = o.srcOn === false ? '#94a3b8' : '#475569'; g.lineWidth = 3;
+  g.beginPath(); g.arc(L, cy, 20, 0, TAU); g.fill(); g.stroke();
+  if (o.src === 'ac' || o.src === 'sq') {
+    g.beginPath();
+    if (o.src === 'ac') for (let i = 0; i <= 24; i++) { const px = L - 12 + i, py = cy - Math.sin(i / 24 * TAU) * 7; i ? g.lineTo(px, py) : g.moveTo(px, py); }
+    else { g.moveTo(L - 12, cy + 6); g.lineTo(L - 12, cy - 6); g.lineTo(L, cy - 6); g.lineTo(L, cy + 6); g.lineTo(L + 12, cy + 6); g.lineTo(L + 12, cy - 6); }
+    g.strokeStyle = o.srcOn === false ? '#94a3b8' : COL.blue; g.lineWidth = 2.5; g.stroke();
+  } else { text(g, '+', L, cy - 7, o.srcOn === false ? '#94a3b8' : COL.red, '700 16px system-ui', 'center'); text(g, '−', L, cy + 8, o.srcOn === false ? '#94a3b8' : COL.blue, '700 16px system-ui', 'center'); }
+  text(g, o.srcLabel || '', L - 28, cy, '#334155', '700 13px system-ui', 'right');
+  // moving charges
+  const pos = s => { let d = ((s % 1) + 1) % 1 * P; if (d < W) return [L + d, T]; d -= W; if (d < H) return [R, T + d]; d -= H; if (d < W) return [R - d, B]; d -= W; return [L, B - d]; };
+  for (let i = 0; i < 24; i++) {
+    const [px, py] = pos(i / 24 + (o.off || 0));
+    if (o.cap && px > R - 1 && Math.abs(py - cy) < 12) continue;
+    if (Math.hypot(px - L, py - cy) < 22) continue;
+    if (o.res && py === T && Math.abs(px - cx) < 46) { /* inside resistor: still draw */ }
+    g.beginPath(); g.arc(px, py, 4.5, 0, TAU); g.fillStyle = '#facc15'; g.fill(); g.strokeStyle = '#a16207'; g.lineWidth = 1; g.stroke();
+  }
+  g.restore();
+}
+
+/* ----- tabs ----- */
+const tabs = [], navEl = document.getElementById('tabs'), mainEl = document.getElementById('main');
+function mkTab(id, title) {
+  // section id must NOT equal the URL hash, or the browser jumps to it and scrolls the header away
+  const s = el('section', { class: 'tab', id: 'tab-' + id }), stage = el('div', { class: 'stage' }), panel = el('aside', { class: 'panel' });
+  s.append(stage, panel); mainEl.append(s);
+  const tut = el('div', { class: 'tut' }); stage.append(tut);
+  const b = el('button', { type: 'button' }, title); navEl.append(b);
+  const t = { id, s, stage, panel, b, tut, render() { } };
+  b.onclick = () => select(t); tabs.push(t); return t;
+}
+let active = null;
+function select(t) { Sound.stop(); Tut.close(); active = t; tabs.forEach(x => { x.s.classList.toggle('on', x === t); x.b.classList.toggle('on', x === t); }); history.replaceState(null, '', '#' + t.id); }
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (active) { try { active.render(now, dt); } catch (e) { console.error(e); } }
+  soundBtns.forEach(b => b.tick());
+  Tut.tick();
+  requestAnimationFrame(loop);
+}
+
+/* =====================================================================
+   TAB 1 — WAVE BASICS
+   ===================================================================== */
+(function () {
+  const T = mkTab('basics', '〰️ Wave Basics');
+  const st = { mode: 'slow', fn: 'sin', shift: 0, geo: null, drag: false };
+  const cv = el('canvas', { class: 'big', style: 'touch-action:none' }); T.stage.append(cv);
+  const bar = el('div', { class: 'bar' }), pauseBtn = el('button', { type: 'button', class: 'pause' }, '⏸ Pause');
+  bar.append(pauseBtn, el('span', { class: 'hint', style: 'font-size:14px;margin:0;flex:1' }, '✋ <b>Drag things on the graph!</b> The <b style="color:#ea580c">orange dot</b> moves through time · the <b style="color:#16a34a">green dashed lines</b> change the amplitude · the <b style="color:#7c3aed">purple handle</b> stretches one cycle (changing the frequency).'));
+  const info = el('div', { class: 'explain', style: 'margin-top:10px' });
+  T.stage.append(bar, info);
+  pauseBtn.onclick = () => { anim.checked = !anim.checked; };
+  // dragging the dot: pause, then set the time offset so the dot sits at the pointer's angle
+  // ---- direct manipulation on the graph ----
+  // st.drag / st.hover: 'dot' (circle → time), 'amp' (green ±A lines → amplitude), 'freq' (purple cycle handle → frequency)
+  const local = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  const invX = (P, x) => P.o.x0 + (x - P.box.x) / P.box.w * (P.o.x1 - P.o.x0);
+  const invY = (P, y) => P.o.y0 + (1 - (y - P.box.y) / P.box.h) * (P.o.y1 - P.o.y0);
+  const hit = ({ x, y }) => {
+    const G = st.geo, P = st.P; if (!G || !P) return null;
+    if (Math.hypot(x - G.cx, y - G.cy) <= G.r1 * 1.35) return 'dot';
+    if (st.per != null && Math.hypot(x - P.X(st.per), y - P.Y(1.32)) <= 18) return 'freq';
+    if (x >= P.box.x - 4 && x <= P.box.x + P.box.w + 4 && (Math.abs(y - P.Y(sA.value)) <= 9 || Math.abs(y - P.Y(-sA.value)) <= 9)) return 'amp';
+    return null;
+  };
+  const setAngle = th => { const ph = sP.value * Math.PI / 180, f = sF.value, per = 1 / f; st.shift = ((((th - ph) / (TAU * f)) % per) + per) % per; st.drags = (st.drags || 0) + 1; };
+  const dragTo = pt => {
+    const G = st.geo, P = st.P;
+    if (st.drag === 'dot') setAngle(Math.atan2(-(pt.y - G.cy), pt.x - G.cx));
+    else if (st.drag === 'amp') sA.set(sA.snap(Math.abs(invY(P, pt.y))));
+    else if (st.drag === 'freq') { const t = Math.max(invX(P, pt.x), P.o.x1 / 400); sF.set(sF.snap(1 / t)); }
+  };
+  const CURSOR = { dot: 'grab', amp: 'ns-resize', freq: 'ew-resize' };
+  cv.addEventListener('pointerdown', e => {
+    const pt = local(e), h = hit(pt); if (!h) return;
+    st.drag = h; cv.setPointerCapture(e.pointerId);
+    if (h === 'dot') { anim.checked = false; cv.style.cursor = 'grabbing'; }
+    dragTo(pt); e.preventDefault();
+  });
+  cv.addEventListener('pointermove', e => { const pt = local(e); if (st.drag) dragTo(pt); else { st.hover = hit(pt); cv.style.cursor = CURSOR[st.hover] || 'default'; } });
+  const endDrag = () => { st.drag = null; cv.style.cursor = CURSOR[st.hover] || 'default'; };
+  cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
+  cv.addEventListener('pointerleave', () => { if (!st.drag) st.hover = null; });
+
+  const c1 = card(T.panel, 'Wave type');
+  const fnSeg = seg(c1, [['sin', 'Sine'], ['cos', 'Cosine']], 'sin', k => st.fn = k);
+  const modeSeg = seg(c1, [['slow', '🐢 Slow-motion (see it)'], ['sound', '🔊 Real sound (hear it)']], 'slow', k => { st.mode = k; configure(); });
+  const c2 = card(T.panel, 'Controls');
+  const sA = slider(c2, { label: 'Amplitude (height / loudness)', min: 0.1, max: 1, step: 0.05, value: 0.7, color: COL.blue, fmt: v => fmt.n(v) });
+  const sF = slider(c2, { label: 'Frequency (wiggles per second)', min: 1, max: 10, step: 0.5, value: 3, color: COL.blue, fmt: fmt.hz });
+  const sP = slider(c2, { label: 'Phase (head start)', min: 0, max: 360, step: 5, value: 0, color: COL.blue, fmt: v => v + '°' });
+  const anim = checkbox(c2, 'Animate (slow-motion only)', true);
+  function configure() {
+    st.shift = 0;
+    if (st.mode === 'slow') sF.configure({ min: 1, max: 10, step: 0.5, value: 3 });
+    else sF.configure({ min: 110, max: 1760, log: true, value: 440 });
+  }
+  const sb = soundBtn(c2, () => st.mode === 'sound' ? [{ f: sF.value, a: sA.value, phi: (sP.value * Math.PI / 180) + (st.fn === 'cos' ? Math.PI / 2 : 0) }] : null, 'Switch to “Real sound” to hear it. Turn your volume down a bit first!');
+  const c3 = card(T.panel, 'The math'); const eq = el('div', { class: 'eq' }); c3.append(eq);
+  T.api = {
+    s: { A: sA, F: sF, P: sP },
+    opts: { mode: k => { if (st.mode !== k) modeSeg.choose(k); }, fn: k => fnSeg.choose(k), anim: v => { anim.checked = v; st.shift = 0; st.drags = 0; } },
+    get: { drags: () => st.drags || 0, mode: () => st.mode, fn: () => st.fn, anim: () => anim.checked, playing: () => Sound.owner === sb.btn },
+    el: { A: sA.el, F: sF.el, P: sP.el, mode: modeSeg.el, fn: fnSeg.el, anim: anim.parentNode, play: sb.btn, circle: cv, wave: cv, pause: pauseBtn }
+  };
+
+  T.render = (now, dt) => {
+    const { g, w, h } = fit(cv); g.clearRect(0, 0, w, h);
+    const sound = st.mode === 'sound', Tw = sound ? 0.01 : 1;
+    const A = sA.value, f = sF.value, ph = sP.value * Math.PI / 180;
+    const running = !sound && anim.checked && st.drag !== 'dot';
+    if (running) st.shift = (st.shift + dt * 0.25) % (1 / f * 1000);
+    const shift = st.shift;
+    const F = st.fn === 'sin' ? Math.sin : Math.cos;
+    // the circle sits left of the graph and shares its vertical scale (1 unit = r1 pixels)
+    const boxY = 12, boxH = h - 52, Y0 = -1.35, Y1 = 1.6, r1 = boxH / (Y1 - Y0), circW = 2 * r1 + 44;
+    const P = plot(g, { x: circW + 50, y: boxY, w: w - circW - 66, h: boxH }, { x0: 0, x1: Tw, y0: Y0, y1: Y1, xf: fmt.t, yticks: [-1, -0.5, 0, 0.5, 1], xl: 'time →', yl: '' });
+    text(g, sound ? '↑ air pressure' : '↑ height', P.box.x + P.box.w - 6, P.Y(1.47), '#475569', '600 12px system-ui', 'right');
+    const active = k => st.drag === k || (!st.drag && st.hover === k);
+    const ampOn = active('amp'), frqOn = active('freq');
+    hline(g, P, A, COL.green, [6, 5], ampOn ? 3.5 : 1.5); hline(g, P, -A, COL.green, [6, 5], ampOn ? 3.5 : 1.5);
+    const per = 1 / f; st.P = P; st.per = per <= Tw * 1.001 ? per : null;
+    if (st.per != null) { const y = P.Y(1.32); arrowH(g, P.X(0), P.X(per), y, COL.purple, `one cycle = ${fmt.t(per)}${frqOn ? `  →  ${fmt.hz(f)}` : ''}`); }
+    curve(g, P, t => A * F(TAU * f * (t + shift) + ph), COL.blue, 4);
+    // grab handles: green tabs on the amplitude lines, purple knob on the end of one cycle
+    const tab = (y, label) => { const x = P.box.x + 18; g.fillStyle = COL.green; g.beginPath(); g.roundRect(x, y - 10, 24, 20, 6); g.fill(); text(g, label, x + 12, y + 1, '#fff', '700 13px system-ui', 'center'); };
+    tab(P.Y(A), '⇕'); tab(P.Y(-A), '⇕');
+    if (st.per != null) {
+      const hx = P.X(per), hy = P.Y(1.32);
+      g.beginPath(); g.arc(hx, hy, frqOn ? 11 : 9, 0, TAU); g.fillStyle = COL.purple; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke();
+      text(g, '⇔', hx, hy + 1, '#fff', '700 12px system-ui', 'center');
+    }
+    const ax = P.X(Tw) - 16; g.strokeStyle = COL.green; g.fillStyle = COL.green; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(ax, P.Y(0)); g.lineTo(ax, P.Y(A)); g.moveTo(ax - 5, P.Y(A) + 7); g.lineTo(ax, P.Y(A)); g.lineTo(ax + 5, P.Y(A) + 7); g.stroke();
+    text(g, `amplitude = ${fmt.n(A)}`, ax - 8, P.Y(A / 2), COL.green, '700 13px system-ui', 'right');
+
+    // ---- spinning-dot circle, same frame of reference as the graph ----
+    const cx = 22 + r1, cy = P.Y(0), th = TAU * f * shift + ph, R = r1 * A, sinOn = st.fn === 'sin';
+    st.geo = { cx, cy, r1 };
+    const deg = Math.round(((th * 180 / Math.PI) % 360 + 360) % 360);
+    g.save();
+    g.fillStyle = '#fff'; g.fillRect(4, boxY, circW - 8, boxH);
+    // shared gridlines at ±1, ±0.5 extend from the circle across to the graph
+    g.strokeStyle = '#eef2f7'; g.lineWidth = 1;
+    [-1, -0.5, 0.5, 1].forEach(v => { g.beginPath(); g.moveTo(4, P.Y(v)); g.lineTo(circW - 4, P.Y(v)); g.stroke(); });
+    g.strokeStyle = '#cbd5e1'; g.beginPath(); g.moveTo(8, cy); g.lineTo(circW - 8, cy); g.moveTo(cx, P.Y(1.15)); g.lineTo(cx, P.Y(-1.15)); g.stroke();
+    g.setLineDash([4, 4]); g.beginPath(); g.arc(cx, cy, r1, 0, TAU); g.stroke(); g.setLineDash([]);
+    g.strokeStyle = COL.green; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, R, 0, TAU); g.stroke();
+    // angle arc
+    const a0 = ((th % TAU) + TAU) % TAU;
+    g.strokeStyle = '#f59e0b'; g.lineWidth = 2.5; g.beginPath(); g.arc(cx, cy, Math.min(22, R * 0.45), 0, -a0, true); g.stroke();
+    const dx = cx + R * Math.cos(th), dy = cy - R * Math.sin(th);
+    // projections: height (sine) and sideways (cosine)
+    g.lineWidth = sinOn ? 4 : 1.5; g.strokeStyle = COL.blue; g.beginPath(); g.moveTo(dx, cy); g.lineTo(dx, dy); g.stroke();
+    g.lineWidth = sinOn ? 1.5 : 4; g.strokeStyle = COL.purple; g.beginPath(); g.moveTo(cx, cy); g.lineTo(dx, cy); g.stroke();
+    g.lineWidth = 2; g.strokeStyle = '#334155'; g.beginPath(); g.moveTo(cx, cy); g.lineTo(dx, dy); g.stroke();
+    // the point that feeds the graph: the dot itself for sine; for cosine, a "ghost" dot 90° ahead (its height = cosine)
+    let lx = dx, ly = dy;
+    if (!sinOn) {
+      const gx = cx + R * Math.cos(th + Math.PI / 2), gy = cy - R * Math.sin(th + Math.PI / 2);
+      g.setLineDash([3, 4]); g.strokeStyle = COL.purple; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, R, -a0, -a0 - Math.PI / 2, true); g.stroke(); g.setLineDash([]);
+      g.beginPath(); g.arc(gx, gy, 7, 0, TAU); g.fillStyle = '#c4b5fd'; g.fill(); g.strokeStyle = COL.purple; g.lineWidth = 2; g.stroke();
+      text(g, '+90°', (dx + gx) / 2 + (cx - (dx + gx) / 2) * -0.35, (dy + gy) / 2 + (cy - (dy + gy) / 2) * -0.35, COL.purple, '700 12px system-ui', 'center');
+      lx = gx; ly = gy;
+    }
+    // link: dashed line from the circle straight across to where the wave is "now" (t = 0, left edge)
+    g.setLineDash([6, 5]); g.strokeStyle = COL.orange; g.lineWidth = 2; g.beginPath(); g.moveTo(lx, ly); g.lineTo(P.X(0), ly); g.stroke(); g.setLineDash([]);
+    g.beginPath(); g.arc(dx, dy, st.drag === 'dot' ? 10 : 8, 0, TAU); g.fillStyle = COL.orange; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.stroke();
+    text(g, `angle ${deg}°`, cx + r1, boxY + 12, '#b45309', '700 13px system-ui', 'right');
+    text(g, `sin = ${fmt.n(A * Math.sin(th))}`, 10, P.Y(-1.12), COL.blue, `${sinOn ? 700 : 500} 13px system-ui`);
+    text(g, `cos = ${fmt.n(A * Math.cos(th))}`, 10, P.Y(-1.28), COL.purple, `${sinOn ? 500 : 700} 13px system-ui`);
+    text(g, running ? '' : '⏸ paused', 10, boxY + 12, '#64748b', '600 12px system-ui');
+    g.restore();
+    // matching dot on the wave at "now"
+    g.beginPath(); g.arc(P.X(0), P.Y(A * F(th)), 7, 0, TAU); g.fillStyle = COL.orange; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke();
+
+    const pl = sound ? '▶ Animate (slow-motion only)' : anim.checked ? '⏸ Pause' : '▶ Play';
+    if (pauseBtn.textContent !== pl) pauseBtn.textContent = pl;
+    pauseBtn.disabled = sound;
+    let html;
+    if (!sound) html = `<b>Frequency</b> is how many cycles happen each second. ${fmt.hz(f)} means <b>${fmt.n(f, 1)} cycle${f === 1 ? '' : 's'} every second</b>, so each cycle (the <b>period</b>) lasts ${fmt.t(per)}.<br><b>Period = 1 ÷ frequency.</b><br><b>Amplitude</b> is how far the wave goes up from the middle.`;
+    else { const n = noteName(f); html = `<b>${fmt.hz(f)}</b> means the air wiggles ${Math.round(f)} times each second. That’s the note <b>${n.name}</b>${Math.abs(n.cents) > 5 ? ` (${n.cents > 0 ? '+' : ''}${n.cents}¢)` : ''}.<br><b>Pitch</b> = frequency: more wiggles → higher note.<br><b>Loudness</b> = amplitude: bigger wiggles → louder.`; }
+    html += `<br><br>The dot spins around the circle. Its <b style="color:${COL.blue}">height</b> draws the <b>sine</b> wave; its <b style="color:${COL.purple}">sideways position</b> is the <b>cosine</b>. The dashed orange line shows that the dot’s height <i>is</i> the wave’s height right now (the left edge of the graph).${sinOn ? '' : ' For cosine, follow the <b style="color:#7c3aed">ghost dot 90° ahead</b>: cosine is just sine with a 90° head start!'}`;
+    setHTML(info, html);
+    setHTML(eq, `y = ${fmt.n(A)} × ${st.fn}(2π × ${fmt.n(f, 1)} × t + ${sP.value}°)`);
+    sb.note.style.opacity = sound ? 0.5 : 1;
+  };
+})();
+
+/* =====================================================================
+   TAB 2 — MIX WAVES
+   ===================================================================== */
+(function () {
+  const T = mkTab('mix', '➕ Mix Waves');
+  const st = { mode: 'slow' };
+  const cv = el('canvas', { class: 'tall' }); T.stage.append(cv);
+  const info = el('div', { class: 'explain', style: 'margin-top:12px' }); T.stage.append(info);
+
+  const c0 = card(T.panel, 'Mode');
+  const modeSeg = seg(c0, [['slow', '🐢 Slow-motion'], ['sound', '🔊 Real sound']], 'slow', k => { st.mode = k; configure(); });
+  const c1 = card(T.panel, '<span class="dot" style="background:#2563eb"></span>Wave 1'); c1.firstChild.innerHTML = `<span class="dot" style="background:${COL.blue}"></span>Wave 1`;
+  const sA1 = slider(c1, { label: 'Amplitude', min: 0, max: 1, step: 0.05, value: 0.8, fmt: v => fmt.n(v) });
+  const sF1 = slider(c1, { label: 'Frequency', min: 1, max: 12, step: 0.5, value: 3, fmt: fmt.hz });
+  const c2 = card(T.panel); c2.innerHTML = `<h3><span class="dot" style="background:${COL.orange}"></span>Wave 2</h3>`;
+  const sA2 = slider(c2, { label: 'Amplitude', min: 0, max: 1, step: 0.05, value: 0.6, fmt: v => fmt.n(v) });
+  const sF2 = slider(c2, { label: 'Frequency', min: 1, max: 12, step: 0.5, value: 5, fmt: fmt.hz });
+  const sP2 = slider(c2, { label: 'Phase', min: 0, max: 360, step: 5, value: 0, fmt: v => v + '°' });
+  const c3 = card(T.panel, 'View');
+  const sW = slider(c3, { label: 'Zoom (time window)', min: 0.5, max: 4, step: 0.5, value: 1, fmt: fmt.t });
+  const showSum = checkbox(c3, 'Show the combined wave (sum)', true);
+  const anim = checkbox(c3, 'Animate (slow-motion only)', false);
+  const sb = soundBtn(c3, () => st.mode === 'sound' ? [{ f: sF1.value, a: sA1.value, phi: 0 }, { f: sF2.value, a: sA2.value, phi: sP2.value * Math.PI / 180 }] : null, 'Switch to “Real sound” to hear the mix.');
+  const c4 = card(T.panel, 'Try these');
+  const presets = [
+    ['🎶 Beats (two close pitches)', { mode: 'sound', A1: .8, f1: 440, A2: .8, f2: 444, ph: 0, win: 1 }],
+    ['🔇 Cancel out (opposite waves)', { mode: 'slow', A1: .7, f1: 3, A2: .7, f2: 3, ph: 180, win: 1 }],
+    ['🎹 Octave (2 : 1)', { mode: 'sound', A1: .8, f1: 220, A2: .8, f2: 440, ph: 0, win: 0.02 }],
+    ['🎹 Perfect fifth (3 : 2)', { mode: 'sound', A1: .8, f1: 220, A2: .8, f2: 330, ph: 0, win: 0.02 }],
+    ['✖️ Lots of crossings', { mode: 'slow', A1: .8, f1: 2, A2: .8, f2: 9, ph: 0, win: 1 }]
+  ];
+  presets.forEach(([n, p]) => { const b = el('button', { class: 'pre', type: 'button' }, n); b.onclick = () => { st.mode = p.mode; modeSeg.set(p.mode); configure(); sA1.set(p.A1); sA2.set(p.A2); sF1.set(p.f1); sF2.set(p.f2); sP2.set(p.ph); sW.set(p.win); if (Sound.owner) Sound.stop(); }; c4.append(b); });
+  function configure() {
+    if (st.mode === 'slow') { sF1.configure({ min: 1, max: 12, step: 0.5, value: 3 }); sF2.configure({ min: 1, max: 12, step: 0.5, value: 5 }); sW.configure({ min: 0.5, max: 4, step: 0.5, value: 1 }); }
+    else { sF1.configure({ min: 100, max: 2000, log: true, value: 440 }); sF2.configure({ min: 100, max: 2000, log: true, value: 660 }); sW.configure({ min: 0.001, max: 1, log: true, value: 0.01 }); }
+  }
+  T.api = {
+    s: { A1: sA1, F1: sF1, A2: sA2, F2: sF2, P2: sP2, W: sW },
+    opts: { mode: k => { if (st.mode !== k) modeSeg.choose(k); }, sum: v => showSum.checked = v, anim: v => anim.checked = v },
+    get: { mode: () => st.mode, playing: () => Sound.owner === sb.btn, cross: () => st.cross, same: () => st.same },
+    el: { A1: sA1.el, F1: sF1.el, A2: sA2.el, F2: sF2.el, P2: sP2.el, W: sW.el, mode: modeSeg.el, sum: showSum.parentNode, play: sb.btn, graph: cv }
+  };
+
+  T.render = (now) => {
+    const { g, w, h } = fit(cv); g.clearRect(0, 0, w, h);
+    const sound = st.mode === 'sound', Tw = sW.value, A1 = sA1.value, A2 = sA2.value, f1 = sF1.value, f2 = sF2.value, p2 = sP2.value * Math.PI / 180;
+    const shift = (!sound && anim.checked) ? now / 1000 * 0.25 : 0;
+    const w1 = t => A1 * Math.sin(TAU * f1 * (t + shift)), w2 = t => A2 * Math.sin(TAU * f2 * (t + shift) + p2);
+    const sum = showSum.checked, mTop = 12, gap = 38, mBot = 34;
+    const h1 = sum ? (h - mTop - gap - mBot) * 0.5 : h - mTop - mBot, h2 = sum ? (h - mTop - gap - mBot) * 0.5 : 0;
+    const P1 = plot(g, { x: 56, y: mTop, w: w - 72, h: h1 }, { x0: 0, x1: Tw, y0: -1.15, y1: 1.15, yticks: [-1, 0, 1], xf: fmt.t, xl: sum ? '' : 'time →', yl: 'each wave' });
+    curve(g, P1, w1, COL.blue, 3); curve(g, P1, w2, COL.orange, 3);
+    // intersections
+    const N = 2400, pts = []; let prev = null, maxd = 0;
+    for (let i = 0; i <= N; i++) {
+      const t = Tw * i / N, d = w1(t) - w2(t); maxd = Math.max(maxd, Math.abs(d));
+      if (prev && ((prev.d < 0 && d >= 0) || (prev.d > 0 && d <= 0))) { const k = prev.d / (prev.d - d), tt = prev.t + (t - prev.t) * k; pts.push({ t: tt, y: w1(tt) }); }
+      prev = { t, d };
+    }
+    st.cross = pts.length; st.same = maxd < 1e-6;
+    if (pts.length <= 80) { g.lineWidth = 3; pts.forEach(p => { g.beginPath(); g.arc(P1.X(p.t), P1.Y(p.y), 7, 0, TAU); g.fillStyle = '#fff'; g.fill(); g.strokeStyle = '#111827'; g.lineWidth = 2.5; g.stroke(); }); }
+    legend(g, P1.box.x + 8, P1.box.y + 14, [[COL.blue, 'wave 1'], [COL.orange, 'wave 2'], ['#111827', `${pts.length} crossings`]]);
+    if (sum) {
+      const M = Math.max(0.3, (A1 + A2) * 1.15);
+      const P2 = plot(g, { x: 56, y: mTop + h1 + gap, w: w - 72, h: h2 }, { x0: 0, x1: Tw, y0: -M, y1: M, xf: fmt.t, xl: 'time →', yl: 'combined', yn: 4 });
+      curve(g, P2, t => w1(t) + w2(t), COL.purple, 3.5);
+      legend(g, P2.box.x + 8, P2.box.y + 14, [[COL.purple, 'wave 1 + wave 2 (add them up, point by point)']]);
+    }
+    const diff = Math.abs(f1 - f2), unit = sound ? 'Hz' : 'Hz';
+    let html = `<b>Combining waves</b> = adding their heights at every moment. Where both are up, the sum is <i>extra</i> tall (<b>constructive</b>); where one is up and the other down, they <i>cancel</i> (<b>destructive</b>).<br>`;
+    html += `Biggest possible sum: <b>${fmt.n(A1)} + ${fmt.n(A2)} = ${fmt.n(A1 + A2)}</b>. `;
+    if (maxd < 1e-6) html += `<br>⚠️ The two waves are identical, so they touch everywhere!`;
+    else html += `<br>The waves cross <b>${pts.length}</b> time${pts.length === 1 ? '' : 's'} in this window (the points where wave 1 = wave 2).`;
+    if (diff > 0 && diff < 30 && f1 > 0) html += `<br><b>Beats:</b> the sum swells and fades <b>${fmt.n(diff, 1)} times per second</b> (|f₁ − f₂| = ${fmt.n(diff, 1)} Hz).`;
+    if (Math.abs(f1 - f2) < 1e-9 && Math.abs(A1 - A2) < 1e-9 && Math.abs(((sP2.value % 360) + 360) % 360 - 180) < 1) html += `<br>🔇 <b>Perfect cancellation!</b> Noise-cancelling headphones use this trick.`;
+    if (sound && Math.abs(f2 / f1 - 2) < 0.002) html += `<br>🎹 That’s an <b>octave</b> — frequency ratio 2 : 1.`;
+    if (sound && Math.abs(f2 / f1 - 1.5) < 0.002) html += `<br>🎹 That’s a <b>perfect fifth</b> — frequency ratio 3 : 2.`;
+    setHTML(info, html);
+  };
+})();
+
+/* =====================================================================
+   TAB 3 — RESISTOR
+   ===================================================================== */
+(function () {
+  const T = mkTab('resistor', '🔌 Resistor');
+  const st = { src: 'ac', off: 0 };
+  const cc = el('canvas', { class: 'circ' }), cv = el('canvas', { class: 'tall' }); T.stage.append(cc, cv);
+  const info = el('div', { class: 'explain', style: 'margin-top:12px' }); T.stage.append(info);
+
+  const c0 = card(T.panel, 'Power source');
+  const srcSeg = seg(c0, [['dc', '🔋 Battery (DC)'], ['ac', '〰️ Wall socket (AC)']], 'ac', k => st.src = k);
+  const c1 = card(T.panel, 'Controls');
+  const sV = slider(c1, { label: 'Voltage (push)', min: 1, max: 12, step: 0.5, value: 6, color: COL.blue, fmt: v => v + ' V' });
+  const sR = slider(c1, { label: 'Resistance (squeeze)', min: 10, max: 1000, log: true, value: 100, color: COL.orange, fmt: fmt.r });
+  const sF = slider(c1, { label: 'AC frequency', min: 1, max: 10, step: 0.5, value: 2, fmt: fmt.hz });
+  const c2 = card(T.panel, 'Readouts');
+  const ro = readouts(c2, ['Current  I = V ÷ R', 'Heat power  P', 'V and I peak…']);
+  T.api = {
+    s: { V: sV, R: sR, F: sF }, opts: { src: k => srcSeg.choose(k) },
+    get: { src: () => st.src, I: () => sV.value / sR.value },
+    el: { V: sV.el, R: sR.el, F: sF.el, src: srcSeg.el, read: c2 }
+  };
+  const c3 = card(T.panel, 'Water-pipe picture');
+  c3.append(el('div', { class: 'hint', style: 'font-size:14px;color:#334155' }, '<b>Voltage</b> = water pressure. <b>Current</b> = how much water flows. <b>Resistance</b> = a narrow pipe: harder to push water through, so less flows.<br><b>Ohm’s Law:</b> I = V ÷ R'));
+
+  T.render = (now, dt) => {
+    const V = sV.value, R = sR.value, f = sF.value, ac = st.src === 'ac';
+    const u = (now / 4000) % 1; // cursor 0..1 across 1 s window
+    const vf = t => ac ? V * Math.sin(TAU * f * t) : V, If = t => vf(t) / R;
+    const Ipk = V / R, Iinst = If(u);
+    st.off += Math.sign(Iinst) * 0.35 * Math.log10(1 + Math.abs(Iinst) * 1000) * dt;
+    { const c = fit(cc); c.g.clearRect(0, 0, c.w, c.h); drawCircuit(c.g, c.w, c.h, { res: true, resLabel: 'R = ' + fmt.r(R), src: ac ? 'ac' : 'dc', srcLabel: ac ? `${V} V AC` : `${V} V`, off: st.off }); }
+    const { g, w, h } = fit(cv); g.clearRect(0, 0, w, h);
+    const mT = 12, gap = 40, mB = 34, hh = (h - mT - gap - mB) / 2;
+    const P1 = plot(g, { x: 62, y: mT, w: w - 78, h: hh }, { x0: 0, x1: 1, y0: -13, y1: 13, yticks: [-12, -6, 0, 6, 12], xf: fmt.t, yl: 'voltage (V)' });
+    curve(g, P1, vf, COL.blue, 3.5);
+    const M = Ipk * 1.25;
+    const P2 = plot(g, { x: 62, y: mT + hh + gap, w: w - 78, h: hh }, { x0: 0, x1: 1, y0: ac ? -M : 0, y1: M, xf: fmt.t, xl: 'time →', yl: 'current (mA)', yf: v => +(v * 1000).toPrecision(3), yn: 4 });
+    curve(g, P2, If, COL.red, 3.5);
+    text(g, 'Voltage across the resistor', P1.box.x + 8, P1.box.y + 14, COL.blue, '700 13px system-ui');
+    text(g, 'Current through it (note: this graph’s scale changes!)', P2.box.x + 8, P2.box.y + 14, COL.red, '700 13px system-ui');
+    vline(g, P1, u, '#475569'); vline(g, P2, u, '#475569'); dotAt(g, P1, u, vf(u), COL.blue); dotAt(g, P2, u, If(u), COL.red);
+    const Pw = ac ? V * Ipk / 2 : V * Ipk;
+    ro([fmt.i(Ipk) + (ac ? ' peak' : ''), fmt.p(Pw) + (ac ? ' avg' : ''), ac ? 'at the same time ✔' : 'steady']);
+    setHTML(info, `<b>Ohm’s Law</b>: current = voltage ÷ resistance. Here: ${V} V ÷ ${fmt.r(R)} = <b>${fmt.i(Ipk)}</b>.<br>Double the resistance → half the current. Double the voltage → double the current.<br>${ac ? 'With AC the voltage swings up and down, and the current copies it exactly — <b>same shape, same timing</b>. The dots in the circuit slosh back and forth.' : 'With a battery, the voltage is steady, so the current is steady too: a flat line, and the dots flow around one way.'}`);
+  };
+})();
+
+/* =====================================================================
+   TAB 4 — CAPACITOR
+   ===================================================================== */
+(function () {
+  const T = mkTab('capacitor', '🔋 Capacitor');
+  const st = { off: 0 };
+  const cc = el('canvas', { class: 'circ' }), cv = el('canvas', { class: 'tall' }); T.stage.append(cc, cv);
+  const info = el('div', { class: 'explain', style: 'margin-top:12px' }); T.stage.append(info);
+  const c1 = card(T.panel, 'Controls');
+  const sV = slider(c1, { label: 'Battery voltage', min: 1, max: 12, step: 0.5, value: 5, color: COL.blue, fmt: v => v + ' V' });
+  const sR = slider(c1, { label: 'Resistance (R)', min: 100, max: 10000, log: true, value: 1000, color: COL.orange, fmt: fmt.r });
+  const sC = slider(c1, { label: 'Capacitance (C) — how big the bucket is', min: 10e-6, max: 1000e-6, log: true, value: 220e-6, color: '#0f766e', fmt: fmt.c });
+  const c2 = card(T.panel, 'Readouts');
+  const ro = readouts(c2, ['Time constant  τ = R × C', 'Charge reached by 1 s', 'Right now: capacitor voltage', 'Right now: stored charge Q = C × V']);
+  T.api = { s: { V: sV, R: sR, C: sC }, get: { tau: () => sR.value * sC.value }, el: { V: sV.el, R: sR.el, C: sC.el, read: c2, graph: cv } };
+  const c3 = card(T.panel, 'Bucket picture');
+  c3.append(el('div', { class: 'hint', style: 'font-size:14px;color:#334155' }, 'A capacitor is a <b>bucket for charge</b>. The resistor is the <b>narrow hose</b> filling it. Big bucket (C) or narrow hose (R) = slow to fill. After <b>one τ</b> it’s about <b>63%</b> full; after <b>5τ</b> it’s basically full.'));
+
+  T.render = (now, dt) => {
+    const Vs = sV.value, R = sR.value, C = sC.value, tau = R * C, ON = 1;
+    const Vc = t => t < ON ? Vs * (1 - Math.exp(-t / tau)) : Vs * (1 - Math.exp(-ON / tau)) * Math.exp(-(t - ON) / tau);
+    const Vsrc = t => t < ON ? Vs : 0, Ic = t => (Vsrc(t) - Vc(t)) / R;
+    const tc = ((now / 4000) % 1) * 2, vcNow = Vc(tc), iNow = Ic(tc);
+    st.off += 0.6 * ((Vsrc(tc) - vcNow) / Vs) * dt;
+    { const c = fit(cc); c.g.clearRect(0, 0, c.w, c.h); drawCircuit(c.g, c.w, c.h, { res: true, cap: true, resLabel: fmt.r(R), capLabel: fmt.c(C), src: 'dc', srcOn: tc < ON, srcLabel: tc < ON ? `${Vs} V ON` : 'OFF', off: st.off, capCharge: vcNow / Vs }); }
+    const { g, w, h } = fit(cv); g.clearRect(0, 0, w, h);
+    const mT = 12, gap = 40, mB = 34, hh = (h - mT - gap - mB) / 2;
+    const P1 = plot(g, { x: 62, y: mT, w: w - 78, h: hh }, { x0: 0, x1: 2, y0: 0, y1: Vs * 1.15, xf: fmt.t, yl: 'voltage (V)', yn: 4 });
+    curve(g, P1, Vsrc, COL.grey, 2.5, [7, 5]); curve(g, P1, Vc, COL.blue, 4);
+    if (tau < ON) { vline(g, P1, tau, '#0f766e'); dotAt(g, P1, tau, Vc(tau), '#0f766e', 6); text(g, `after 1τ: ${fmt.n(63.2, 1)}%`, P1.X(tau) + 8, P1.Y(Vc(tau)) + 16, '#0f766e', '700 13px system-ui'); }
+    text(g, 'Capacitor voltage (blue) — battery switched ON for 1 s, then OFF', P1.box.x + 8, P1.box.y + 14, COL.blue, '700 13px system-ui');
+    const Im = Vs / R * 1.2;
+    const P2 = plot(g, { x: 62, y: mT + hh + gap, w: w - 78, h: hh }, { x0: 0, x1: 2, y0: -Im, y1: Im, xf: fmt.t, xl: 'time →', yl: 'current (mA)', yf: v => +(v * 1000).toPrecision(3), yn: 4 });
+    curve(g, P2, Ic, COL.red, 3.5);
+    text(g, 'Current into the capacitor (negative = flowing back out)', P2.box.x + 8, P2.box.y + 14, COL.red, '700 13px system-ui');
+    vline(g, P1, tc, '#475569'); vline(g, P2, tc, '#475569'); dotAt(g, P1, tc, vcNow, COL.blue); dotAt(g, P2, tc, iNow, COL.red);
+    const v1 = Vc(ON);
+    ro([fmt.t(tau), `${Math.round(v1 / Vs * 100)}% (${fmt.n(v1)} V)`, fmt.n(vcNow) + ' V', (C * vcNow * 1000 >= 0.1 ? fmt.n(C * vcNow * 1000, 2) + ' mC' : fmt.n(C * vcNow * 1e6, 1) + ' µC')]);
+    setHTML(info, `<b>τ (tau) = R × C = ${fmt.r(R)} × ${fmt.c(C)} = ${fmt.t(tau)}</b>. It’s the “speed” of the capacitor.<br>${tau > ON / 4 ? `⏳ With this τ the capacitor can’t fill all the way in 1 second (it needs about 5τ = <b>${fmt.t(5 * tau)}</b>).` : `✅ 5τ = ${fmt.t(5 * tau)}, so it fills completely before the battery switches off.`}<br>The current is <b>biggest at the start</b> (empty bucket, strong push) and fades as the capacitor fills. When the battery turns off, the capacitor pushes current <b>backwards</b> through R as it empties.`);
+  };
+})();
+
+/* =====================================================================
+   TAB 5 — RC FILTER
+   ===================================================================== */
+(function () {
+  const T = mkTab('filter', '🎚️ RC Filter');
+  const st = { shape: 'sine', off: 0, key: '', sim: null };
+  const cc = el('canvas', { class: 'circ' }), cv = el('canvas', { class: 'tall' }); T.stage.append(cc, cv);
+  const info = el('div', { class: 'explain', style: 'margin-top:12px' }); T.stage.append(info);
+  const c0 = card(T.panel, 'Input signal');
+  const shapeSeg = seg(c0, [['sine', 'Sine wave'], ['sq', 'Square wave']], 'sine', k => { st.shape = k; if (Sound.owner) Sound.stop(); });
+  const sF = slider(c0, { label: 'Input frequency', min: 1, max: 100000, log: true, value: 100, color: COL.blue, fmt: fmt.hz });
+  const c1 = card(T.panel, 'Parts');
+  const sR = slider(c1, { label: 'Resistor (R)', min: 100, max: 100000, log: true, value: 1000, color: COL.orange, fmt: fmt.r });
+  const sC = slider(c1, { label: 'Capacitor (C)', min: 1e-9, max: 100e-6, log: true, value: 1e-6, color: '#0f766e', fmt: fmt.c });
+  const sb = soundBtn(c1, () => (st.shape === 'sine' && sF.value >= 20 && sF.value <= 20000) ? [{ f: sF.value, a: gain(), phi: 0 }] : null, 'Plays the <b>output</b> tone (20 Hz – 20 kHz, sine only). Sweep the frequency while listening!');
+  sb.note.innerHTML = 'Plays the <b>output</b> tone (20 Hz – 20 kHz, sine only). Slide the frequency up while listening — it gets quieter!';
+  const c2 = card(T.panel, 'Readouts');
+  const ro = readouts(c2, ['Cutoff  fc = 1 ÷ (2π R C)', 'Output size (gain)', 'Output delay (phase lag)']);
+  const gain = () => { const fc = 1 / (TAU * sR.value * sC.value); return 1 / Math.sqrt(1 + (sF.value / fc) ** 2); };
+  T.api = {
+    s: { F: sF, R: sR, C: sC }, opts: { shape: k => shapeSeg.choose(k) },
+    get: { shape: () => st.shape, fc: () => 1 / (TAU * sR.value * sC.value), gain, playing: () => Sound.owner === sb.btn },
+    el: { F: sF.el, R: sR.el, C: sC.el, shape: shapeSeg.el, play: sb.btn, read: c2, graph: cv }
+  };
+
+  function simulate(f, tau, shape) {
+    const N = 600, Tw = 3 / f, ts = [], vin = [], vout = [], fc = 1 / (TAU * tau);
+    if (shape === 'sine') {
+      const G = 1 / Math.sqrt(1 + (f / fc) ** 2), ph = -Math.atan(f / fc);
+      for (let i = 0; i <= N; i++) { const t = Tw * i / N; ts.push(t); vin.push(Math.sin(TAU * f * t)); vout.push(G * Math.sin(TAU * f * t + ph)); }
+    } else {
+      const per = 1 / f, spp = 200, dt = per / spp, a = 1 - Math.exp(-dt / tau), warm = Math.min(150, Math.max(20, Math.ceil(5 * tau / per)));
+      let v = 0; const sq = t => (((t / per) % 1) < 0.5 ? 1 : -1);
+      for (let i = 0; i < warm * spp; i++) { v += (sq(i * dt) - v) * a; }
+      for (let i = 0; i <= N; i++) { const t = Tw * i / N; ts.push(t); vin.push(sq(t)); // advance sim to t
+        const target = Math.round(t / dt); if (i === 0) { vout.push(v); } else { const prevT = Math.round(ts[i - 1] / dt); for (let k = prevT; k < target; k++) v += (sq(k * dt) - v) * a; vout.push(v); } }
+    }
+    return { ts, vin, vout, Tw };
+  }
+
+  T.render = (now, dt) => {
+    const f = sF.value, R = sR.value, C = sC.value, tau = R * C, fc = 1 / (TAU * tau), G = 1 / Math.sqrt(1 + (f / fc) ** 2), ph = -Math.atan(f / fc);
+    const key = [f, tau, st.shape].join('|'); if (key !== st.key) { st.key = key; st.sim = simulate(f, tau, st.shape); }
+    const S = st.sim, u = (now / 4000) % 1, idx = Math.min(S.ts.length - 1, Math.floor(u * S.ts.length));
+    const Ir = S.vin[idx] - S.vout[idx];
+    st.off += 0.35 * Ir * dt;
+    { const c = fit(cc); c.g.clearRect(0, 0, c.w, c.h); drawCircuit(c.g, c.w, c.h, { res: true, cap: true, resLabel: fmt.r(R), capLabel: fmt.c(C), src: st.shape === 'sine' ? 'ac' : 'sq', srcLabel: 'in', off: st.off, capCharge: S.vout[idx] }); }
+    const { g, w, h } = fit(cv); g.clearRect(0, 0, w, h);
+    const mT = 12, gap = 40, mB = 34, h1 = (h - mT - gap - mB) * 0.52, h2 = (h - mT - gap - mB) * 0.48;
+    const P1 = plot(g, { x: 62, y: mT, w: w - 78, h: h1 }, { x0: 0, x1: S.Tw, y0: -1.3, y1: 1.3, yticks: [-1, 0, 1], xf: fmt.t, xl: 'time →', yl: 'voltage' });
+    poly(g, P1, S.ts, S.vin, COL.blue, 2.5); poly(g, P1, S.ts, S.vout, COL.orange, 4);
+    legend(g, P1.box.x + 8, P1.box.y + 14, [[COL.blue, 'input'], [COL.orange, 'output (across the capacitor)']]);
+    vline(g, P1, S.ts[idx], '#475569'); dotAt(g, P1, S.ts[idx], S.vin[idx], COL.blue, 5); dotAt(g, P1, S.ts[idx], S.vout[idx], COL.orange, 6);
+    const P2 = plot(g, { x: 62, y: mT + h1 + gap, w: w - 78, h: h2 }, { xlog: true, x0: 1, x1: 1e6, y0: 0, y1: 1.1, yticks: [0, 0.25, 0.5, 0.75, 1], yf: v => Math.round(v * 100) + '%', xf: fmt.hz, xl: 'input frequency →', yl: 'output size' });
+    curve(g, P2, x => 1 / Math.sqrt(1 + (x / fc) ** 2), COL.purple, 3.5);
+    hline(g, P2, Math.SQRT1_2, '#cbd5e1');
+    if (fc > 1 && fc < 1e6) { vline(g, P2, fc, COL.green); text(g, `cutoff ${fmt.hz(fc)}`, P2.X(fc) + 6, P2.box.y + 14, COL.green, '700 13px system-ui'); }
+    text(g, 'Frequency response: how much of each frequency gets through', P2.box.x + 8, P2.box.y + h2 - 14, COL.purple, '700 13px system-ui');
+    dotAt(g, P2, Math.min(1e6, Math.max(1, f)), G, COL.orange, 7);
+    ro([fmt.hz(fc), Math.round(G * 1000) / 10 + '%', st.shape === 'sine' ? `${fmt.n(-ph * 180 / Math.PI, 0)}° (${fmt.t(-ph / (TAU * f))})` : '—']);
+    const verdict = f < fc * 0.3 ? '🟢 Low frequency: it passes through almost unchanged.' : f > fc * 3 ? '🔴 High frequency: the capacitor can’t keep up, so the output is squashed.' : '🟡 Near the cutoff: the output is partly squashed.';
+    setHTML(info, `<b>A low-pass filter.</b> The capacitor needs time to charge through the resistor (τ = ${fmt.t(tau)}). <b>Slow</b> wiggles give it time to follow; <b>fast</b> wiggles don’t, so they shrink.<br>${verdict}<br>The output also <b>lags behind</b> the input — it’s always catching up. Cutoff: <b>fc = 1 ÷ (2π × R × C)</b>; at fc the output is <b>70.7%</b> of the input.${st.shape === 'sq' ? '<br>A square wave is made of many sine waves added together. The filter removes the high ones, which is why the sharp corners get rounded!' : ''}`);
+  };
+})();
+
+/* =====================================================================
+   LESSONS — each step: say (explain), do + check (try it), quiz, setup (preset values), glow (highlight controls)
+   ===================================================================== */
+const playIt = T => { if (Sound.owner !== T.api.el.play) T.api.el.play.click(); };
+lessons('basics', [
+  { id: 'b-wave', title: 'What is a wave?', steps: [
+    { setup: { mode: 'slow', fn: 'sin', anim: true, A: 0.7, F: 1, P: 0 }, glow: ['wave'],
+      say: 'A <b>wave</b> is a pattern that <b>repeats</b>: up, down, up, down. Ocean waves, sound, light, even a kid on a swing are all waves.<br>The blue line shows how high the wave is at each moment. Time goes <b>left → right</b>.' },
+    { glow: ['circle'],
+      say: 'Look at the <b>spinning dot</b> on the left. As it goes round, its <b>height</b> goes up and down, and that up-and-down is exactly what draws the wave. The dashed orange line shows the dot’s height is the same as the wave’s height right now.<br>One full trip around the circle = one <b>cycle</b> of the wave.' },
+    { setup: { anim: false }, glow: ['circle'],
+      say: 'The animation is paused now. You be the motor!',
+      hint: 'Put your mouse (or finger) on the orange dot on the left, hold the button down, and move in a slow circle: right → top → left → bottom → right.', do: '<b>Grab the orange dot</b> and drag it slowly around the circle, counter-clockwise. Watch the wave slide along with it.', check: a => a.drags >= 40,
+      ok: 'Dragging the dot round = moving forward in time. Each full lap draws one more cycle. Press <b>▶ Play</b> to let it spin on its own again.' },
+    { glow: ['F'], setup: { mode: 'slow' }, hint: 'Find the <b>Frequency</b> slider on the right (it’s glowing). Move it until the number says <b>2 Hz</b>. (If it won’t go below 110 Hz, you’re in Real sound mode: click <b>🐢 Slow-motion</b> first.)', show: { F: 2 }, do: 'Drag <b>Frequency</b> to <b>2 Hz</b>.', check: a => a.F === 2,
+      ok: 'The dot now spins twice as fast, and <b>2 cycles</b> fit into each second.' },
+    { hint: '“Hz” is short for “cycles per second”.', quiz: { q: 'If the frequency is 5 Hz, how many cycles happen in one second?', options: ['1', '5', '10'], answer: 1, why: '“Hz” (hertz) simply means “cycles per second”. Set the slider to 5 Hz and count the bumps!' } }
+  ] },
+  { id: 'b-amp', title: 'Amplitude: how big', steps: [
+    { setup: { mode: 'slow', fn: 'sin', anim: true, A: 0.3, F: 2, P: 0 },
+      say: '<b>Amplitude</b> is how far the wave swings away from the middle line (0). The green dashed lines mark it.<br>Careful: it’s from the <b>middle to the top</b>, not from bottom to top.' },
+    { glow: ['A'], hint: 'Drag the glowing <b>Amplitude</b> slider all the way to the right.', show: { A: 1 }, do: 'Make the amplitude as big as it goes: <b>1.0</b>.', check: a => a.A >= 1,
+      ok: 'A bigger swing! Notice the <b>frequency didn’t change</b>, still 2 cycles per second. Amplitude and frequency are separate things.' },
+    { glow: ['mode', 'play'], say: 'In sound, amplitude means <b>loudness</b>. 🔉 Turn your volume down a bit first!',
+      hint: 'In the <b>Wave type</b> box, click “🔊 Real sound (hear it)”. Then click the big green <b>Play sound</b> button.', show: T => { setVals(T, { mode: 'sound' }); playIt(T); }, do: 'Switch to <b>🔊 Real sound</b>, then press <b>Play sound</b>.', check: a => a.mode === 'sound' && a.playing,
+      ok: 'You’re hearing a pure sine wave, the simplest sound there is.' },
+    { glow: ['A'], hint: 'Keep the sound playing and drag <b>Amplitude</b> to the left until it says 0.2.', show: T => { setVals(T, { A: 0.2 }); playIt(T); }, do: 'While it plays, slide the amplitude down to <b>0.2</b> or less.', check: a => a.playing && a.A <= 0.2,
+      ok: 'Quieter! Same note, smaller wiggles. <b>Amplitude = loudness.</b>' }
+  ] },
+  { id: 'b-freq', title: 'Frequency and period', steps: [
+    { setup: { mode: 'slow', fn: 'sin', anim: false, A: 0.8, F: 1, P: 0 },
+      say: '<b>Frequency</b> = how many cycles happen each second.<br><b>Period</b> = how long <i>one</i> cycle takes.<br>They’re opposites: <div class="eq">period = 1 ÷ frequency</div>The purple bracket at the top of the graph measures one period.' },
+    { glow: ['F'], setup: { mode: 'slow' }, hint: 'Move the <b>Frequency</b> slider to 4 Hz. Four bumps should fit in the 1-second graph.', show: { F: 4 }, do: 'Set the frequency to <b>4 Hz</b>. Watch the purple bracket shrink.', check: a => a.F === 4,
+      ok: '4 cycles per second, so each one lasts 1 ÷ 4 = <b>0.25 s</b> (250 milliseconds).' },
+    { hint: 'Use period = 1 ÷ frequency, so 1 ÷ 10. If you cut 1 second into 10 equal pieces, how long is each piece?', quiz: { q: 'A wave has a frequency of 10 Hz. How long is one cycle?', options: ['10 s', '1 s', '0.1 s'], answer: 2, why: '1 ÷ 10 = 0.1 s = 100 ms. Set the slider to 10 Hz to check!' } },
+    { glow: ['F'], setup: { mode: 'slow' }, hint: 'Flip the formula: frequency = 1 ÷ period = 1 ÷ 0.5. How many halves fit into 1?', show: { F: 2 }, do: 'Now work backwards: make a wave where one cycle takes exactly <b>0.5 s</b>.', check: a => a.F === 2,
+      ok: '1 ÷ 0.5 = <b>2 Hz</b>. You used the formula in reverse. Nice!' }
+  ] },
+  { id: 'b-pitch', title: 'Pitch: hearing frequency', steps: [
+    { setup: { mode: 'sound', fn: 'sin', A: 0.5, F: 220, P: 0 },
+      say: 'Sound is air wiggling back and forth <b>very</b> fast. The frequency of those wiggles is the <b>pitch</b>: more wiggles per second = a higher note.<br>In this mode the graph shows only 10 milliseconds (1/100 of a second).' },
+    { glow: ['play'], hint: 'Click the big green <b>Play sound</b> button on the right.', show: T => playIt(T), do: 'Press <b>Play sound</b>. This is 220 Hz, the note <b>A3</b>.', check: a => a.playing, ok: 'That’s A3. Keep it playing!' },
+    { glow: ['F'], setup: { mode: 'sound' }, hint: '220 × 2 = 440. Drag <b>Frequency</b> to the right until it says about 440 Hz (anything from 434 to 446 counts).', show: T => { setVals(T, { F: 440 }); playIt(T); }, do: 'Slowly <b>double</b> the frequency to about <b>440 Hz</b>.', check: a => a.playing && near(a.F, 440, 0.015),
+      ok: 'That’s <b>A4</b>, the same note, one <b>octave</b> higher! Doubling the frequency always jumps up one octave. Count the wiggles in the graph: twice as many.' },
+    { hint: 'Going up one octave always <b>doubles</b> the frequency.', quiz: { q: 'A4 is 440 Hz. What is A5, one octave higher?', options: ['660 Hz', '880 Hz', '450 Hz'], answer: 1, why: 'Double 440 = 880 Hz. Try it on the slider!' } },
+    { say: '🐶 Fun fact: people can hear from about <b>20 Hz to 20,000 Hz</b>. Dogs hear up to about 45,000 Hz, and bats up to 100,000 Hz or more! Sounds too high for humans are called <b>ultrasound</b>.' }
+  ] },
+  { id: 'b-phase', title: 'Phase: the head start', steps: [
+    { setup: { mode: 'slow', fn: 'sin', anim: false, A: 0.8, F: 1, P: 0 },
+      say: 'Picture two runners on a circular track, running at the <b>same speed</b>. One starts a quarter-lap ahead. That head start is called <b>phase</b>.<br>We measure it in degrees: a full lap = <b>360°</b>, half a lap = <b>180°</b>, a quarter lap = <b>90°</b>.' },
+    { glow: ['circle', 'wave'],
+      say: 'Right now the phase is <b>0°</b>. Look at the <b>left edge</b> of the graph (time = 0): the wave starts in the middle and heads <b>up</b> first. On the circle, the dot sits at angle 0° (the right side).' },
+    { glow: ['P'], setup: { mode: 'slow' }, hint: 'A full lap is 360°, so 90° is a quarter of the way along the <b>Phase</b> slider.', show: { P: 90 }, do: 'Drag <b>Phase</b> to <b>90°</b>.', check: a => a.P === 90,
+      ok: 'Now the wave starts at the <b>top</b>! The dot got a quarter-lap head start. The size and speed didn’t change, only <b>where it starts</b>.' },
+    { glow: ['P'], hint: '180° is half a lap, so put the <b>Phase</b> slider halfway along.', show: { P: 180 }, do: 'Now try <b>180°</b>.', check: a => a.P === 180,
+      ok: 'Half a lap ahead, so it starts going <b>down</b> first. It’s the original wave flipped upside down!' },
+    { hint: 'Picture the runner. A full lap of the track is 360°. Where are you after running exactly one full lap?', quiz: { q: 'Which phase makes the wave look exactly the same as 0°?', options: ['90°', '180°', '360°'], answer: 2, why: 'A full lap (360°) brings you right back to where you started, so 360° looks just like 0°.' } },
+    { glow: ['anim', 'P'], hint: 'Tick the <b>Animate</b> box under the sliders, or press <b>▶ Play</b> under the graph.', show: { anim: true }, do: 'Turn on <b>Animate</b>, then drag the phase around while it moves.', check: a => a.anim,
+      ok: 'Phase just <b>slides the wave sideways</b> in time. Engineers use phase to line signals up, or to make them cancel each other out (see the <b>Mix Waves</b> tab!).' }
+  ] },
+  { id: 'b-cos', title: 'Sine vs. cosine', steps: [
+    { setup: { mode: 'slow', fn: 'sin', anim: true, A: 0.8, F: 1, P: 0 }, glow: ['circle'],
+      say: 'On the spinning-dot picture: the dot’s <b style="color:#2563eb">height</b> is the <b>sine</b>, and its <b style="color:#7c3aed">sideways position</b> is the <b>cosine</b>. They are the <i>same</i> wave, just watched from two directions.' },
+    { glow: ['fn'], hint: 'In the <b>Wave type</b> box at the top right, click <b>Cosine</b>.', show: { fn: 'cos' }, do: 'Switch the wave type to <b>Cosine</b>.', check: a => a.fn === 'cos',
+      ok: 'It starts at the top, exactly like sine with a 90° phase. <b>Cosine = sine with a 90° head start.</b>' },
+    { glow: ['P'], hint: 'Cosine already has a 90° head start. How many more degrees until it has gone a full lap (360°)? 360 − 90 = ?', show: { fn: 'cos', P: 270 }, do: 'Puzzle: keep <b>Cosine</b> selected and find a phase that makes it look like plain <b>sine</b> again (starting in the middle, going up).', check: a => a.fn === 'cos' && a.P === 270,
+      ok: 'Cosine already has 90° of head start. 90° + 270° = 360° = a full lap = back to sine!' }
+  ] }
+]);
+
+lessons('mix', [
+  { id: 'm-add', title: 'Adding waves together', steps: [
+    { setup: { mode: 'slow', sum: true, anim: false, A1: 0.5, F1: 2, A2: 0.5, F2: 2, P2: 0, W: 1 },
+      say: 'When two waves meet (two sounds in a room, two ripples in a pond) they <b>add up</b>. At every moment:<div class="eq">combined height = wave 1 height + wave 2 height</div>Scientists call this <b>superposition</b>.' },
+    { glow: ['graph'], say: 'Right now both waves are identical and perfectly lined up, so they overlap and you only see one. The purple sum is <b>twice as tall</b>: 0.5 + 0.5 = 1. That’s called <b>constructive interference</b>.' },
+    { glow: ['P2'], hint: 'In the <b>Wave 2</b> box, drag <b>Phase</b> to 180°, which is half a lap.', show: { P2: 180 }, do: 'Change wave 2’s <b>Phase</b> to <b>180°</b>.', check: a => a.P2 === 180,
+      ok: 'Now wave 2 is <b>down</b> whenever wave 1 is <b>up</b>. They cancel, and the sum is a <b>flat line</b>! That’s <b>destructive interference</b>, the trick inside noise-cancelling headphones.' },
+    { glow: ['A2'], hint: 'In the <b>Wave 2</b> box, drag <b>Amplitude</b> left until it says 0.2. Leave the phase at 180°.', show: { A2: 0.2, P2: 180 }, do: 'Shrink wave 2’s amplitude to <b>0.2</b>. Does it still cancel completely?', check: a => near(a.A2, 0.2) && a.P2 === 180,
+      ok: 'Not completely: 0.5 − 0.2 = <b>0.3</b> is left over. To cancel perfectly, the waves must be the <b>same size</b> and exactly opposite.' },
+    { glow: ['F2'], setup: { mode: 'slow' }, hint: 'Use the <b>Frequency</b> slider in the <b>Wave 2</b> box (orange dot).', show: { F2: 4 }, do: 'Now set wave 2’s frequency to <b>4 Hz</b> and look at the bumpy purple sum.', check: a => a.F2 === 4,
+      ok: 'Mixing different frequencies makes <b>new, more complicated shapes</b>. Every sound you hear (voices, guitars, a dog barking) is lots of sine waves added together!' }
+  ] },
+  { id: 'm-cross', title: 'Where waves cross', steps: [
+    { setup: { mode: 'slow', sum: false, anim: false, A1: 0.8, F1: 1, A2: 0.8, F2: 2, P2: 0, W: 1 }, glow: ['graph'],
+      say: 'The circled dots mark the <b>intersections</b>: moments when wave 1 and wave 2 have <b>exactly the same height</b>. The count is shown at the top of the graph.' },
+    { glow: ['F2'], setup: { mode: 'slow' }, hint: 'Use the <b>Frequency</b> slider in the <b>Wave 2</b> box.', show: { F2: 3 }, do: 'Make wave 2 faster: set it to <b>3 Hz</b>.', check: a => a.F2 === 3,
+      ok: a => `Now there are <b>${a.cross}</b> crossings. A faster wave catches up with the slower one more often, so they meet more.` },
+    { glow: ['F1', 'F2', 'A1', 'A2', 'P2'], setup: { mode: 'slow' }, hint: 'Keep wave 1 at 1 Hz. Wave 2 at 3 Hz gave 5 crossings, and each extra half-hertz adds about one more…', show: { A1: 0.8, F1: 1, A2: 0.8, F2: 3.5, P2: 0 }, do: 'Detective challenge: find settings where the waves cross <b>exactly 6 times</b>.', check: a => a.cross === 6,
+      ok: 'Great detective work! The difference in frequency controls how often they meet.' },
+    { glow: ['F1', 'F2'], setup: { mode: 'slow' }, hint: 'Make wave 1’s and wave 2’s <b>Frequency</b> the same number (say, both 3 Hz). Their amplitudes must be different, or the waves sit right on top of each other.', show: { F1: 3, F2: 3, A1: 0.8, A2: 0.5, P2: 0 }, do: 'Set <b>both</b> frequencies to the same value (with different amplitudes).', check: a => a.F1 === a.F2 && !a.same,
+      ok: 'With equal frequencies the waves move in lock-step, so they cross at the <b>same spot in every cycle</b>.' }
+  ] },
+  { id: 'm-beats', title: 'Beats: the wah-wah effect', steps: [
+    { setup: { mode: 'sound', sum: true, A1: 0.7, F1: 440, A2: 0.7, F2: 440, P2: 0, W: 1 },
+      say: 'When two notes are <b>almost</b> the same pitch, they drift in and out of step: lined up (loud), then opposite (quiet), then lined up again. That pulsing “wah-wah-wah” is called <b>beats</b>. 🔉 Volume down a little first!' },
+    { glow: ['play'], hint: 'Click the green <b>Play sound</b> button in the <b>View</b> box.', show: T => playIt(T), do: 'Press <b>Play sound</b>. Both waves are 440 Hz, so you hear one steady note.', check: a => a.playing, ok: 'Steady. Keep it playing.' },
+    { glow: ['F2'], setup: { mode: 'sound' }, hint: 'Drag wave 2’s <b>Frequency</b> a tiny bit to the right. Watch the number and stop between 442 and 446 Hz. Keep the sound on!', show: T => { setVals(T, { F2: 444 }); playIt(T); }, do: 'Very slowly nudge wave 2 up to about <b>444 Hz</b>. Listen!', check: a => a.playing && a.F2 >= 442 && a.F2 <= 446,
+      ok: a => `Hear the pulsing? Watch the purple sum swell and shrink. Beats per second = the difference = about <b>${Math.round(Math.abs(a.F2 - a.F1))}</b>.` },
+    { hint: 'Beats per second = the <b>difference</b> between the two frequencies.', quiz: { q: 'Two guitar strings play 440 Hz and 443 Hz. How many beats per second?', options: ['3', '443', '883'], answer: 0, why: '443 − 440 = 3 beats per second. Musicians tune by turning the peg until the beats slow down and disappear!' } }
+  ] },
+  { id: 'm-harmony', title: 'Why some notes sound good together', steps: [
+    { setup: { mode: 'sound', sum: true, A1: 0.6, F1: 220, A2: 0.6, F2: 440, P2: 0, W: 0.02 },
+      say: 'When two frequencies make a <b>simple ratio</b> like 2 : 1 or 3 : 2, their wiggles line up often, and the sum makes a neat, repeating pattern. Our ears like that!' },
+    { glow: ['play', 'graph'], hint: 'Click the green <b>Play sound</b> button in the <b>View</b> box.', show: T => playIt(T), do: 'Press <b>Play</b>. This is an <b>octave</b>: 220 + 440 Hz (ratio 2 : 1). Look at the tidy pattern in the sum.', check: a => a.playing, ok: 'Smooth and pleasant.' },
+    { glow: ['F2'], setup: { mode: 'sound' }, hint: '220 × 1.5 = 330. Drag wave 2’s <b>Frequency</b> left until it reads about 330 Hz.', show: { F2: 330 }, do: 'Change wave 2 to about <b>330 Hz</b> (ratio 3 : 2, called a <b>perfect fifth</b>).', check: a => near(a.F2, 330, 0.01),
+      ok: 'Still pleasant! The pattern now repeats every 2 cycles of wave 1. Lots of songs are built from fifths.' },
+    { glow: ['F2'], setup: { mode: 'sound' }, hint: 'Nudge wave 2’s <b>Frequency</b> up until it reads about 350 Hz.', show: { F2: 350 }, do: 'Now try a messy ratio, like about <b>350 Hz</b>.', check: a => near(a.F2, 350, 0.01),
+      ok: 'Sounds more clashy, and the sum pattern doesn’t repeat neatly. Musicians call that <b>dissonance</b>.' }
+  ] }
+]);
+
+lessons('resistor', [
+  { id: 'r-ohm', title: 'Ohm’s Law', steps: [
+    { setup: { src: 'dc', V: 6, R: 100 },
+      say: 'Electricity is a flow of tiny charged particles (the yellow dots). Three big ideas:<br>⚡ <b>Voltage (V)</b>, measured in volts: the <b>push</b>, like water pressure.<br>🌊 <b>Current (I)</b>, measured in amps (A): <b>how much flows</b>.<br>🚧 <b>Resistance (R)</b>, measured in ohms (Ω): <b>how hard it is to flow</b>, like a narrow pipe.' },
+    { glow: ['read'], say: 'They are linked by <b>Ohm’s Law</b>:<div class="eq">I = V ÷ R</div>Right now: 6 V ÷ 100 Ω = 0.06 A = <b>60 mA</b> (milliamps, thousandths of an amp).' },
+    { glow: ['R'], hint: '100 × 2 = 200. Drag the <b>Resistance</b> slider to the right until it reads about 200 Ω.', show: { R: 200 }, do: 'Double the resistance to about <b>200 Ω</b>. Watch the current and the dots.', check: a => a.R >= 190 && a.R <= 210,
+      ok: a => `The current dropped to <b>${fmt.i(a.I)}</b>, about <b>half</b>. Twice the squeeze → half the flow.` },
+    { glow: ['V', 'R'], hint: 'Drag <b>Resistance</b> back to about 100 Ω, then drag <b>Voltage</b> all the way right to 12 V.', show: { R: 100, V: 12 }, do: 'Put R back near <b>100 Ω</b> and <b>double the voltage</b> to 12 V.', check: a => a.V === 12 && a.R >= 95 && a.R <= 105,
+      ok: 'The current doubled to about <b>120 mA</b>. More push → more flow.' },
+    { hint: 'I = V ÷ R = 9 ÷ 300, which gives an answer in amps. Multiply by 1000 to turn amps into milliamps.', quiz: { q: 'A 9 V battery is connected to a 300 Ω resistor. What is the current?', options: ['2700 mA', '30 mA', '3 mA'], answer: 1, why: '9 ÷ 300 = 0.03 A = 30 mA.' } }
+  ] },
+  { id: 'r-ac', title: 'DC vs. AC', steps: [
+    { setup: { src: 'dc', V: 6, R: 100, F: 1 },
+      say: 'A battery gives <b>DC</b> (direct current): a steady push in one direction.<br>Wall sockets give <b>AC</b> (alternating current): the push swings back and forth like a sine wave, <b>60 times a second</b> in the US!' },
+    { glow: ['src'], hint: 'In the <b>Power source</b> box, click <b>〰️ Wall socket (AC)</b>.', show: { src: 'ac' }, do: 'Switch the power source to <b>AC</b>.', check: a => a.src === 'ac',
+      ok: 'The voltage is now a sine wave, and the dots slosh back and forth instead of going round.' },
+    { say: 'Compare the two graphs: voltage (blue) and current (red) reach their peaks at the <b>same moment</b>. In a resistor, the current follows the voltage instantly. We say they are <b>in phase</b>. (Capacitors behave differently. See the next tabs!)' },
+    { glow: ['F'], hint: 'Drag the <b>AC frequency</b> slider to 5 Hz.', show: { F: 5 }, do: 'Raise the AC frequency to <b>5 Hz</b>.', check: a => a.F === 5,
+      ok: 'Faster sloshing. A resistor doesn’t care about frequency: the current is still just V ÷ R.' }
+  ] }
+]);
+
+lessons('capacitor', [
+  { id: 'c-bucket', title: 'A bucket for charge', steps: [
+    { setup: { V: 5, R: 1000, C: 220e-6 },
+      say: 'A <b>capacitor</b> is two metal plates separated by a tiny gap. Charges can’t jump the gap. Instead they <b>pile up</b> on the plates, like water filling a bucket.<br>Bigger <b>capacitance (C)</b>, measured in farads, means a bigger bucket.' },
+    { glow: ['graph'], say: 'The battery switches <b>ON for 1 second, then OFF</b>. Watch the blue curve: it rises fast at first, then slows down as the capacitor fills up. When the battery turns off, the capacitor empties back through the resistor.' },
+    { glow: ['graph'], say: 'Why does it slow down? A nearly full capacitor pushes back almost as hard as the battery pushes in. Less difference → less current. Look at the red current graph: <b>biggest at the start</b>, then fading away.' },
+    { glow: ['C'], hint: 'Drag the <b>Capacitance (C)</b> slider to the right until it reads 440 µF or more.', show: { C: 470e-6 }, do: 'Make the capacitor about <b>twice as big</b> (440 µF or more).', check: a => a.C >= 430e-6,
+      ok: 'It fills more slowly. A bigger bucket takes longer to fill through the same hose.' },
+    { glow: ['R', 'C'], hint: 'It’s full after about 5 × τ, and τ = R × C. For 5τ to fit in 1 second, τ must be 0.2 s or less. Try dragging <b>C</b> far to the left.', show: { R: 1000, C: 47e-6 }, do: 'Now make it fill <b>fast</b>: lower R or C until it’s completely full well before the 1-second mark.', check: a => 5 * a.tau <= 1,
+      ok: 'Smaller bucket or wider hose = faster filling. Next lesson: the magic number that tells you exactly how fast.' }
+  ] },
+  { id: 'c-tau', title: 'The time constant τ', steps: [
+    { setup: { V: 5, R: 1000, C: 220e-6 },
+      say: 'How fast a capacitor fills is set by its <b>time constant</b>, written with the Greek letter τ (“tau”):<div class="eq">τ = R × C</div>After <b>1 τ</b> the capacitor is <b>63%</b> full. After <b>5 τ</b> it’s practically 100% full.' },
+    { hint: 'τ = R × C = 1000 × 0.0005. Multiplying by 1000 moves the decimal point 3 places to the right.', quiz: { q: 'R = 1000 Ω and C = 500 µF (that’s 0.0005 F). What is τ?', options: ['0.5 s', '500 s', '2 s'], answer: 0, why: '1000 × 0.0005 = 0.5 seconds.' } },
+    { glow: ['R', 'C', 'read'], hint: 'Try R = 1 kΩ (1000 Ω) and C = 500 µF: 1000 × 0.0005 = 0.5. Watch τ in the <b>Readouts</b> box.', show: { R: 1000, C: 500e-6 }, do: 'Set R and C so τ is about <b>0.5 s</b>. Does the green dot land at 63%?', check: a => near(a.tau, 0.5, 0.06),
+      ok: 'Yes! Whatever R and C you pick, after one τ the capacitor is always 63% full.' },
+    { glow: ['R', 'C'], hint: 'If R gets 5× bigger, C must get 5× smaller to keep R × C the same. Try R = 5 kΩ and C = 100 µF.', show: { R: 5000, C: 100e-6 }, do: 'Find a <b>different</b> combo with the same τ ≈ 0.5 s, using R of at least <b>4 kΩ</b>.', check: a => a.R >= 4000 && near(a.tau, 0.5, 0.06),
+      ok: 'Different parts, <b>same curve</b>! Only the product R × C matters. Engineers use this to build timers, like the blink speed of a light.' }
+  ] }
+]);
+
+lessons('filter', [
+  { id: 'f-lp', title: 'What a filter does', steps: [
+    { setup: { shape: 'sine', F: 20, R: 1000, C: 1e-6 },
+      say: 'A <b>filter</b> lets some frequencies through and blocks others. The <b>bass</b> and <b>treble</b> knobs on a speaker are filters. We can build one from just a <b>resistor</b> and a <b>capacitor</b>!' },
+    { glow: ['graph'], say: 'The input (blue) is a sine wave. The output (orange) is the voltage on the capacitor.<br>At a low frequency (20 Hz) the capacitor has plenty of time to fill and empty, so the output follows the input almost perfectly.' },
+    { glow: ['F'], hint: 'Drag <b>Input frequency</b> to the right until it reads more than 1 kHz.', show: { F: 2000 }, do: 'Slide the input frequency up past <b>1 kHz</b> (1000 Hz).', check: a => a.F >= 1000,
+      ok: a => `The output is only <b>${Math.round(a.gain * 100)}%</b> of the input now! The wiggles are too fast: the capacitor can’t fill or empty in time.` },
+    { glow: ['graph'], say: 'The purple curve at the bottom shows this for <b>every</b> frequency at once: low ones pass, high ones get blocked. That’s a <b>low-pass filter</b>. The orange dot shows where your input frequency is.' }
+  ] },
+  { id: 'f-cut', title: 'The cutoff frequency', steps: [
+    { setup: { shape: 'sine', F: 20, R: 1000, C: 1e-6 }, glow: ['read'],
+      say: 'The <b>cutoff frequency</b> is the dividing line between “passes” and “blocked”:<div class="eq">fc = 1 ÷ (2π × R × C)</div>Exactly at fc, the output is <b>70.7%</b> of the input.' },
+    { glow: ['F'], hint: 'Look in <b>Readouts</b> for the cutoff fc. Drag <b>Input frequency</b> until it matches. The orange dot on the bottom graph should sit on the green line.', show: T => setVals(T, { F: +T.api.get.fc().toPrecision(3) }), do: 'Put the input frequency right on the cutoff (the green line, about <b>159 Hz</b>).', check: a => near(a.F, a.fc, 0.05),
+      ok: a => `Output = <b>${Math.round(a.gain * 1000) / 10}%</b>, right on the 70.7% line.` },
+    { glow: ['C'], hint: '1 µF × 10 = 10 µF. Drag the <b>Capacitor (C)</b> slider right until it reads about 10 µF.', show: { C: 10e-6 }, do: 'Make the capacitor <b>10× bigger</b> (10 µF).', check: a => near(a.C, 10e-6, 0.05),
+      ok: a => `The cutoff dropped to <b>${fmt.hz(a.fc)}</b>, 10× lower. A bigger bucket fills more slowly, so only slower wiggles get through.` },
+    { glow: ['R', 'C'], hint: 'fc = 1 ÷ (2π × R × C). Keep R = 1 kΩ and you need C ≈ 160 nF. Or keep C = 1 µF and make R ≈ 160 Ω.', show: { R: 1000, C: 159e-9 }, do: 'Engineer challenge: choose R and C so the cutoff is about <b>1 kHz</b>.', check: a => near(a.fc, 1000, 0.08),
+      ok: 'You designed a filter! Engineers do exactly this math for speakers, radios and phones.' },
+    { glow: ['play', 'F'], hint: 'Click the green <b>Play sound</b> button in the <b>Parts</b> box, then drag <b>Input frequency</b>.', show: T => playIt(T), do: 'Press <b>Play sound</b> (🔉 volume down) and slide the frequency from low to high. Hear it fade?', check: a => a.playing,
+      ok: 'Keep sliding: above the cutoff, the filter makes the tone quieter and quieter.' }
+  ] },
+  { id: 'f-sq', title: 'Smoothing a square wave', steps: [
+    { setup: { shape: 'sq', F: 50, R: 1000, C: 1e-6 },
+      say: 'A <b>square wave</b> jumps instantly between high and low. Surprise: it’s actually made of <b>many sine waves added together</b>. The sharp corners come from the high-frequency ones.' },
+    { glow: ['graph'], say: 'At 50 Hz, the output looks like a square wave with rounded corners. Those curves are the <b>capacitor charging and discharging</b>, just like on the Capacitor tab!' },
+    { glow: ['F'], hint: 'Drag <b>Input frequency</b> to the right until it reads more than 500 Hz.', show: { F: 1000 }, do: 'Raise the frequency above <b>500 Hz</b>.', check: a => a.F >= 500,
+      ok: 'The output becomes a small, smooth, triangle-ish wave. The filter removed the high frequencies that make the sharp corners.' },
+    { glow: ['shape'], hint: 'In the <b>Input signal</b> box, click <b>Sine wave</b>.', show: { shape: 'sine' }, do: 'Switch back to <b>Sine wave</b> at the same frequency and compare.', check: a => a.shape === 'sine',
+      ok: 'The sine output is smooth and just smaller. A sine wave has only <b>one</b> frequency, so there are no corners to remove.' }
+  ] }
+]);
+
+/* =====================================================================
+   CHALLENGES — one goal each, checked automatically. Hints but no "Show me".
+   ===================================================================== */
+challenges('basics', [
+  { id: 'cb-peaks', title: 'Three peaks', stars: 1, steps: [{ setup: { mode: 'slow', fn: 'sin', anim: false, A: 0.7, F: 1, P: 0 },
+    do: 'Make a wave with exactly <b>3 peaks</b> (tops) inside the 1-second graph.', check: a => a.mode === 'slow' && a.F === 3,
+    hint: 'Every cycle has exactly one peak. So how many cycles per second do you need?', ok: '3 peaks in 1 second = <b>3 Hz</b>. Frequency is just “how many cycles per second”.' }] },
+  { id: 'cb-twin', title: 'Sine in disguise', stars: 2, steps: [{ setup: { mode: 'slow', fn: 'sin', anim: false, A: 0.7, F: 2, P: 0 },
+    do: 'Keep <b>Sine</b> selected, but make it look <b>exactly like a cosine</b> wave (starting at the very top).', check: a => a.fn === 'sin' && a.P === 90,
+    hint: 'Cosine is sine with a head start. How big a head start? Watch the dot on the circle.', ok: 'Sine with a 90° phase = cosine. Same wave, different starting point!' }] },
+  { id: 'cb-bottom', title: 'Start at the bottom', stars: 2, steps: [{ setup: { mode: 'slow', fn: 'cos', anim: false, A: 0.7, F: 2, P: 0 },
+    do: 'Make a <b>cosine</b> wave that starts at the very <b>bottom</b> of its swing.', check: a => a.fn === 'cos' && a.P === 180,
+    hint: 'Cosine starts at the top. Going from top to bottom on the circle is what fraction of a lap?', ok: 'Half a lap = 180°. That flips the wave upside down.' }] },
+  { id: 'cb-hum', title: 'Hummingbird math', stars: 2, steps: [{
+    quiz: { q: 'A hummingbird’s wings beat <b>50 times per second</b>. How long does one wingbeat take?', options: ['0.5 s', '0.02 s', '50 s'], answer: 1, why: '1 ÷ 50 = 0.02 s, just 20 milliseconds per flap!' },
+    hint: 'Wingbeats per second is a frequency. Use period = 1 ÷ frequency.' }] },
+  { id: 'cb-e5', title: 'Find the note E5', stars: 2, steps: [{ setup: { mode: 'sound', fn: 'sin', A: 0.5, F: 220, P: 0 },
+    do: 'Play the note <b>E5</b> (in tune!). The note name shows in the blue box under the graph.', check: a => a.playing && (n => n.name === 'E5' && Math.abs(n.cents) <= 10)(noteName(a.F)),
+    hint: 'E5 is somewhere between 600 and 700 Hz. Press Play, then slide slowly and watch the note name.', ok: 'E5 ≈ 659 Hz. Pianos tune every key to an exact frequency like this.' }] },
+  { id: 'cb-2oct', title: 'Two octaves up', stars: 3, steps: [{ setup: { mode: 'sound', fn: 'sin', A: 0.5, F: 330, P: 0 },
+    do: 'A3 is 220 Hz. Play the note exactly <b>two octaves higher</b> than A3.', check: a => a.playing && near(a.F, 880, 0.012),
+    hint: 'One octave up = double the frequency. Two octaves up = double it, then double it again.', ok: '220 × 2 × 2 = <b>880 Hz</b>, which is A5.' }] },
+  { id: 'cb-mouse', title: 'Tiny mouse squeak', stars: 1, steps: [{ setup: { mode: 'sound', fn: 'sin', A: 0.8, F: 220, P: 0 },
+    do: 'Play a sound that is <b>high-pitched</b> (above 1000 Hz) <b>and quiet</b> (amplitude 0.2 or less).', check: a => a.playing && a.F > 1000 && a.A <= 0.2,
+    hint: 'Pitch is controlled by one slider and loudness by another. You need to change both.', ok: 'High pitch = high frequency. Quiet = small amplitude. They’re independent!' }] }
+]);
+
+challenges('mix', [
+  { id: 'cm-silence', title: 'Make silence', stars: 2, steps: [{ setup: { mode: 'slow', sum: true, anim: false, A1: 0.8, F1: 3, A2: 0.5, F2: 5, P2: 0, W: 1 },
+    do: 'Make the purple <b>combined wave completely flat</b>, with both amplitudes at least 0.3.', check: a => a.F1 === a.F2 && Math.abs(a.A1 - a.A2) < 1e-6 && a.A1 >= 0.3 && a.P2 === 180,
+    hint: 'To cancel, wave 2 must be the exact opposite of wave 1. Think about three things: the same speed, the same size, and…', ok: 'Same frequency, same amplitude, opposite phase → perfect cancellation. That’s noise-cancelling!' }] },
+  { id: 'cm-tall', title: 'Tallest wave ever', stars: 1, steps: [{ setup: { mode: 'slow', sum: true, anim: false, A1: 0.5, F1: 3, A2: 0.5, F2: 5, P2: 90, W: 1 },
+    do: 'Make the combined wave reach a height of <b>2</b>, the biggest possible.', check: a => a.A1 === 1 && a.A2 === 1 && a.F1 === a.F2 && a.P2 === 0,
+    hint: 'The biggest sum happens when both waves are as big as possible and their peaks line up perfectly.', ok: '1 + 1 = 2. Lined-up peaks = <b>constructive interference</b>.' }] },
+  { id: 'cm-10x', title: 'Ten crossings', stars: 2, steps: [{ setup: { mode: 'slow', sum: false, anim: false, A1: 0.8, F1: 1, A2: 0.8, F2: 1.5, P2: 0, W: 1 },
+    do: 'Make the two waves cross <b>exactly 10 times</b>.', check: a => a.cross === 10,
+    hint: 'The bigger the difference between the two frequencies, the more often they cross. Phase and amplitude can fine-tune the count.', ok: 'Ten! You can control intersections with frequency.' }] },
+  { id: 'cm-pulse', title: 'Two pulses per second', stars: 3, steps: [{ setup: { mode: 'slow', sum: true, anim: false, A1: 0.6, F1: 5, A2: 0.6, F2: 5, P2: 0, W: 1 },
+    do: 'Make the combined wave <b>swell and shrink exactly 2 times per second</b> (2 beats). Keep both amplitudes equal and both frequencies at least 4 Hz.', check: a => Math.abs(Math.abs(a.F1 - a.F2) - 2) < 1e-6 && Math.min(a.F1, a.F2) >= 4 && Math.abs(a.A1 - a.A2) < 1e-6 && a.A1 > 0,
+    hint: 'Beats per second = the difference between the two frequencies.', ok: 'The frequencies differ by 2, so the sum pulses twice a second. Same as the guitar-tuning trick!' }] },
+  { id: 'cm-fifth', title: 'Spot the fifth', stars: 2, steps: [{
+    quiz: { q: 'Which pair of notes makes a <b>perfect fifth</b> (ratio 3 : 2)?', options: ['200 Hz and 400 Hz', '200 Hz and 300 Hz', '200 Hz and 250 Hz'], answer: 1, why: '300 ÷ 200 = 1.5 = 3 ÷ 2. (200 and 400 make an octave, 2 : 1.)' },
+    hint: 'Divide the bigger frequency by the smaller one. 3 ÷ 2 = 1.5.' }] }
+]);
+
+challenges('resistor', [
+  { id: 'cr-10ma', title: 'Exactly 10 mA', stars: 2, steps: [{ setup: { src: 'dc', V: 6, R: 100 },
+    do: 'Make the current <b>10 mA</b> (that’s 0.01 A). Any voltage you like.', check: a => near(a.I, 0.01, 0.03),
+    hint: 'Pick a voltage first, then flip Ohm’s Law: R = V ÷ I. For example, with 5 V you need 5 ÷ 0.01 = ? Ω.', ok: a => `${fmt.n(a.V, 1)} V ÷ ${fmt.r(a.R)} ≈ 10 mA ✔` }] },
+  { id: 'cr-hot', title: 'Hottest resistor', stars: 1, steps: [{ setup: { src: 'dc', V: 3, R: 500 },
+    do: 'Make the resistor give off the <b>most heat</b> possible (biggest power) with a battery.', check: a => a.src === 'dc' && a.V === 12 && a.R <= 10.01,
+    hint: 'More current means more heat. What gives the most current: big or small voltage? Big or small resistance?', ok: '12 V across 10 Ω = 1.2 A, giving 14.4 W of heat! Toasters and hair dryers work this way.' }] },
+  { id: 'cr-3v', title: '60 mA from 3 V', stars: 3, steps: [{ setup: { src: 'dc', V: 6, R: 500 },
+    do: 'Set the voltage to <b>3 V</b> and get a current of <b>60 mA</b>.', check: a => a.V === 3 && near(a.I, 0.06, 0.03),
+    hint: 'R = V ÷ I = 3 ÷ 0.06. (Dividing by 0.06 is the same as multiplying by 100, then dividing by 6.)', ok: '3 ÷ 0.06 = <b>50 Ω</b>. You did Ohm’s Law backwards!' }] },
+  { id: 'cr-phone', title: 'Phone charger puzzle', stars: 2, steps: [{
+    quiz: { q: 'A charger gives <b>5 V</b> and the phone draws <b>1 A</b>. What resistance does the phone act like?', options: ['5 Ω', '0.2 Ω', '6 Ω'], answer: 0, why: 'R = V ÷ I = 5 ÷ 1 = 5 Ω.' },
+    hint: 'Rearrange I = V ÷ R into R = V ÷ I.' }] }
+]);
+
+challenges('capacitor', [
+  { id: 'cc-1s', title: 'A one-second τ', stars: 2, steps: [{ setup: { V: 5, R: 1000, C: 220e-6 },
+    do: 'Make the time constant <b>τ = 1 second</b> (within 5%).', check: a => near(a.tau, 1, 0.05),
+    hint: 'τ = R × C. If R = 10 kΩ (10,000 Ω), what C makes 1 second? (Remember 1 µF = 0.000001 F.)', ok: a => `τ = ${fmt.t(a.tau)}. Now look: after 1 second the capacitor is 63% full, right as the battery switches off.` }] },
+  { id: 'cc-half', title: 'Exactly half full', stars: 3, steps: [{ setup: { V: 5, R: 1000, C: 220e-6 },
+    do: 'Make the capacitor be <b>50% full</b> (±2%) when the battery switches off at 1 s. Check “Charge reached by 1 s”.', check: a => Math.abs((1 - Math.exp(-1 / a.tau)) - 0.5) < 0.02,
+    hint: 'After 1τ it’s 63% full, which is more than half. So 1 second must be a bit <i>less</i> than one τ. Try making τ about 1.4 s.', ok: 'Half full at 1 s means τ ≈ 1.44 s. (Math fact: that’s 1 ÷ ln 2.)' }] },
+  { id: 'cc-flash', title: 'Lightning fast', stars: 1, steps: [{ setup: { V: 5, R: 2000, C: 470e-6 },
+    do: 'Make the capacitor charge <b>super fast</b>: τ under <b>5 milliseconds</b>.', check: a => a.tau < 0.005,
+    hint: 'τ = R × C. Make both of them small.', ok: 'Camera flashes use capacitors that dump their charge in about a millisecond!' }] },
+  { id: 'cc-faster', title: 'Faster filling', stars: 2, steps: [{
+    quiz: { q: 'Which change makes a capacitor fill <b>faster</b>?', options: ['A bigger capacitor', 'A bigger resistor', 'A smaller resistor'], answer: 2, why: 'A smaller resistor is a wider hose: more current flows, so the bucket fills faster. (τ = R × C gets smaller.)' },
+    hint: 'Think of the bucket (C) and the hose (R). Which change makes filling quicker?' }] }
+]);
+
+challenges('filter', [
+  { id: 'cf-pass', title: 'Let it through', stars: 1, steps: [{ setup: { shape: 'sine', F: 1000, R: 1000, C: 1e-6 },
+    do: 'Keep the input at <b>1 kHz</b>, but change the parts so at least <b>95%</b> of it gets through.', check: a => near(a.F, 1000, 0.03) && a.gain >= 0.95,
+    hint: 'To let 1 kHz through, the cutoff must be much higher than 1 kHz. What do R and C need to do to raise the cutoff?', ok: a => `${Math.round(a.gain * 100)}% gets through. Your cutoff (${fmt.hz(a.fc)}) is well above 1 kHz.` }] },
+  { id: 'cf-hum', title: 'Kill the hum', stars: 2, steps: [{ setup: { shape: 'sine', F: 50, R: 1000, C: 1e-6 },
+    do: 'Annoying 50 Hz hum! Keep the input at <b>50 Hz</b> and squash it to <b>under 10%</b>.', check: a => near(a.F, 50, 0.03) && a.gain < 0.1,
+    hint: 'To block 50 Hz, the cutoff has to be well <i>below</i> 50 Hz. Make R × C bigger.', ok: a => `Only ${Math.round(a.gain * 1000) / 10}% left. Hum gone!` }] },
+  { id: 'cf-c4', title: 'Cutoff at middle C', stars: 3, steps: [{ setup: { shape: 'sine', F: 100, R: 1000, C: 1e-6 },
+    do: 'Design a filter whose cutoff is <b>262 Hz</b> (the note middle C), within 4%.', check: a => near(a.fc, 262, 0.04),
+    hint: 'fc = 1 ÷ (2π × R × C). With C = 1 µF, you need R ≈ 1 ÷ (6.28 × 262 × 0.000001) ≈ 600 Ω.', ok: a => `fc = ${fmt.hz(a.fc)}. You designed a filter with real engineering math!` }] },
+  { id: 'cf-half', title: 'Exactly half', stars: 2, steps: [{ setup: { shape: 'sine', F: 20, R: 1000, C: 1e-6 },
+    do: 'Find the input frequency where the output is <b>half</b> (50%) the size of the input.', check: a => Math.abs(a.gain - 0.5) < 0.02,
+    hint: 'At the cutoff it’s 70.7%. You need to go a bit further, past the cutoff. Watch the Output size readout.', ok: a => `${Math.round(a.gain * 100)}% at ${fmt.hz(a.F)}, which is about 1.7× the cutoff.` }] },
+  { id: 'cf-hiss', title: 'Speaker puzzle', stars: 2, steps: [{
+    quiz: { q: 'You put a <b>low-pass</b> filter on a speaker. What does it remove?', options: ['The deep bass', 'The high-pitched hiss', 'Nothing at all'], answer: 1, why: 'Low-pass lets the <i>low</i> frequencies pass and blocks the high ones, like hiss.' },
+    hint: 'The name says what gets <i>through</i>.' }] }
+]);
+
+/* ----- start ----- */
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+window.scrollTo(0, 0);
+select(tabs.find(t => t.id === location.hash.slice(1)) || tabs[0]);
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

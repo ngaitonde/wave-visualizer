@@ -1,0 +1,5 @@
+services:
+  wavelab:
+    build: .
+    ports:
+      - "${HOST_PORT}:80"
