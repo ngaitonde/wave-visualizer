@@ -1,4 +1,4 @@
-# 🌊 Wave Lab
+# 🌊 Wave Visualizer
 
 An interactive, hands-on way to learn about **waves, sound and simple electronics**. It was made for curious middle-school students (around 6th grade and up), and grown-ups who want to refresh the basics are welcome too.
 
@@ -38,19 +38,40 @@ Progress on tutorials and challenges is saved in the browser (localStorage) on t
 
 It's a single, self-contained web page (`index.html`) with no build step and no dependencies.
 
-- **Quickest:** open `index.html` in any modern browser (Chrome, Edge, Safari or Firefox).
-- **With Docker:** `docker compose up --build`, then open the port shown. The included `Dockerfile` serves the page with nginx, and `docker-compose.yml` publishes it on `${HOST_PORT}`.
+- **Quickest:** open `index.html` in any modern browser (Chrome, Edge, Safari or Firefox). Everything works, but no usage metrics are collected.
+- **With the server:** `node server.js` (Node 18+, no `npm install` needed), then open <http://localhost:8080>. This serves the page, collects anonymous usage metrics, and exposes them on port 9100 at `/metrics`.
+- **With Docker:** `docker compose up --build`. The `Dockerfile` runs `server.js`, and `docker-compose.yml` publishes the app on `${HOST_PORT}` and marks port 9100 for Prometheus scraping.
 
 Works with a mouse or a touchscreen (tablets included).
 
 ## Project layout
 
 ```
-index.html          the whole app: styles, graphs, sound, tutorials and challenges
-Dockerfile          serves index.html with nginx
+index.html          the whole app: styles, graphs, sound, tutorials, challenges, About page
+server.js           tiny Node server: serves the page, collects usage events, exposes metrics
+Dockerfile          runs server.js
 docker-compose.yml  runs the container
 README.md           this file
 ```
+
+## Usage metrics
+
+When the app is served by `server.js`, the page sends small anonymous events to `POST /api/events`. The server turns them into Prometheus metrics at `http://<host>:9100/metrics`, which you can chart on any Prometheus-compatible dashboard (on Loop, use the project's **Metrics** page).
+
+| Metric | What it tells you |
+|---|---|
+| `wave_page_views_total` | Page loads |
+| `wave_active_users{window="5m"\|"1h"\|"24h"}` | Distinct visitors seen recently |
+| `wave_tab_views_total{tab}` | Which tabs are opened most |
+| `wave_interactions_total{tab, kind}` | Which tabs are most interacted with (`slider`, `button`, `graph`, `toggle`) |
+| `wave_tutorial_started_total{tutorial}` / `wave_tutorial_completed_total{tutorial}` | Most popular guided tutorials, and how many are finished |
+| `wave_tutorial_steps_completed_total{tutorial, step}` | Where students drop off inside a tutorial |
+| `wave_quiz_answers_total{quiz, result}` | Right and wrong quiz answers |
+| `wave_quizzes_completed_total{quiz, first_try}` | Quizzes completed, and whether on the first try |
+| `wave_hints_total{item, kind}` | How often 💡 Hint and 🪄 Show me are used |
+| `wave_challenge_started_total` / `_solved_total` / `_given_up_total` `{challenge}` | Challenge popularity and difficulty |
+
+**Privacy:** each browser gets a random ID, used only to count active users. It's kept in server memory, never logged, and nothing personal is collected. Labels only accept tab, tutorial and challenge names that exist in `index.html`, so the number of series stays small. Counters restart from zero when the server restarts; Prometheus handles this.
 
 ### Adding a tutorial or challenge
 
@@ -70,15 +91,10 @@ The values a `check` can read, and the controls `glow` can highlight, are listed
 
 ---
 
+## About page
+
+The **ℹ️ About** tab in the app explains what Wave Visualizer is, how to use it and how privacy works. It links to the source code at <https://github.com/ngaitonde/wave-visualizer> and has a contact email.
+
 ## 💌 Suggestions for future tutorial topics
 
 Have an idea for a new lesson or challenge, such as a topic your student is curious about, something that was confusing, or a feature that would help? Please send an email to **[n.gaitonde@gmail.com](mailto:n.gaitonde@gmail.com)**.
-
-Some ideas already on the list:
-
-- Inductors and LC circuits (resonance, like tuning a radio)
-- Building a square wave from sine waves (Fourier series)
-- Sampling and digital audio (why CDs use 44,100 samples per second)
-- Light and color as waves; the electromagnetic spectrum
-- Standing waves on a guitar string and in an organ pipe
-- High-pass and band-pass filters (bass and treble controls)

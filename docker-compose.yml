@@ -1,5 +1,8 @@
 services:
-  wavelab:
+  wave-visualizer:
     build: .
     ports:
-      - "${HOST_PORT}:80"
+      - "${HOST_PORT}:8080"
+    labels:
+      prometheus.io/scrape: "true"
+      prometheus.io/port: "9100"

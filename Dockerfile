@@ -1,2 +1,6 @@
-FROM nginx:alpine
-COPY index.html /usr/share/nginx/html/index.html
+FROM node:22-alpine
+WORKDIR /app
+COPY index.html server.js ./
+USER node
+EXPOSE 8080 9100
+CMD ["node", "server.js"]

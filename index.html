@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Wave Lab – see, hear and build waves</title>
+<title>Wave Visualizer – see, hear and build waves</title>
 <style>
 :root{--blue:#2563eb;--orange:#ea580c;--purple:#7c3aed;--green:#16a34a;--red:#dc2626;--ink:#1e293b;--mute:#64748b;--bg:#f1f5f9;--card:#fff;--line:#e2e8f0}
 *{box-sizing:border-box}
@@ -61,6 +61,12 @@ label.chk{display:flex;gap:8px;align-items:center;font-weight:600;font-size:15px
 .bar{display:flex;gap:14px;align-items:center;margin-top:10px;flex-wrap:wrap}
 button.pause{border:0;border-radius:10px;padding:9px 18px;font-size:16px;font-weight:700;cursor:pointer;background:var(--orange);color:#fff;min-width:110px}
 button.pause:disabled{background:#cbd5e1;cursor:default}
+.about{max-width:760px;font-size:17px}
+.about h2{margin:4px 0 8px;font-size:26px}
+.about h3{margin:18px 0 6px;color:#1e3a8a}
+.about li{margin:4px 0}
+a.linkbtn{display:block;margin-top:10px;background:#eff6ff;border:2px solid #bfdbfe;border-radius:10px;padding:10px 12px;font-weight:700;color:var(--blue);text-decoration:none;word-break:break-all}
+a.linkbtn:hover{background:#dbeafe}
 /* guided tutorials */
 .tut{display:none;background:linear-gradient(180deg,#fff7ed,#fffbeb);border:2px solid #f59e0b;border-radius:14px;padding:14px 16px;margin-bottom:14px;font-size:17px;box-shadow:0 4px 14px #f59e0b33}
 .tut-head{display:flex;align-items:center;gap:12px;margin-bottom:8px;flex-wrap:wrap}
@@ -104,7 +110,7 @@ button.lesson small{color:var(--mute);font-weight:500}
 <body>
 <header>
   <div>
-  <h1>🌊 Wave Lab</h1>
+  <h1>🌊 Wave Visualizer</h1>
   <p>Drag the sliders. Watch the waves. Hear the sound. Build a circuit. Figure out the rules.</p>
   </div>
   <div id="trophies"></div>
@@ -281,6 +287,27 @@ function soundBtn(parent, getTones, hint) {
 /* ----- guided tutorials ----- */
 const near = (a, b, tol = 0.03) => Math.abs(a - b) <= Math.abs(b) * tol + 1e-9;
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { } } };
+
+/* ----- anonymous usage metrics (only when served over http/https, never from a local file) ----- */
+const Metrics = (() => {
+  const on = /^https?:$/.test(location.protocol);
+  let vid = store.get('wv-vid');
+  if (!vid) { vid = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Array.from({ length: 32 }, () => (Math.random() * 16 | 0).toString(16)).join(''); store.set('wv-vid', vid); }
+  const q = [];
+  const flush = () => {
+    if (!on || !q.length) return;
+    const body = JSON.stringify({ v: vid, e: q.splice(0, 50) });
+    const sent = navigator.sendBeacon && navigator.sendBeacon('/api/events', new Blob([body], { type: 'application/json' }));
+    if (!sent) fetch('/api/events', { method: 'POST', body, headers: { 'Content-Type': 'application/json' }, keepalive: true }).catch(() => { });
+  };
+  if (on) {
+    setInterval(flush, 5000);
+    setInterval(() => { if (!document.hidden) q.push({ t: 'ping' }); }, 60000);
+    addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
+  }
+  return { track(t, d) { if (!on) return; q.push(Object.assign({ t }, d || {})); if (q.length >= 20) flush(); }, flush };
+})();
 // Apply settings to a tab: mode-style options first (they can reset slider ranges), then sliders.
 function setVals(T, o) {
   for (const k in o) if (T.api.opts && T.api.opts[k]) T.api.opts[k](o[k]);
@@ -288,13 +315,13 @@ function setVals(T, o) {
 }
 const Tut = {
   T: null, L: null, i: 0, done: false,
-  open(T, L) { this.close(); this.T = T; this.L = L; T.tut.style.display = 'block'; this.go(0); T.tut.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); },
+  open(T, L) { this.close(); this.T = T; this.L = L; Metrics.track(L.kind === 'challenge' ? 'ch_start' : 'tut_start', { id: L.id }); T.tut.style.display = 'block'; this.go(0); T.tut.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); },
   close() { if (!this.T) return; this.T.tut.style.display = 'none'; this.unglow(); this.T = null; this.L = null; },
   vals() { const a = {}, api = this.T.api; for (const k in api.s) a[k] = api.s[k].value; for (const k in api.get || {}) a[k] = api.get[k](); return a; },
   unglow() { document.querySelectorAll('.glow').forEach(e => e.classList.remove('glow')); },
   go(i) {
     const T = this.T, L = this.L, st = L.steps[i];
-    this.i = i; this.done = !st.check && !st.quiz;
+    this.i = i; this.done = !st.check && !st.quiz; this.wrong = 0;
     if (st.setup) setVals(T, st.setup);
     this.unglow(); (st.glow || []).forEach(k => T.api.el[k] && T.api.el[k].classList.add('glow'));
     const dots = L.steps.map((_, j) => `<i class="${j < i ? 'past' : j === i ? 'now' : ''}"></i>`).join('');
@@ -308,19 +335,22 @@ const Tut = {
     const box = T.tut; box.innerHTML = h;
     box.querySelector('.tut-x').onclick = () => this.close();
     if (many) box.querySelector('.tut-back').onclick = () => this.go(i - 1);
-    box.querySelector('.tut-skip').onclick = e => { e.preventDefault(); if (ch) this.close(); else this.next(); };
+    box.querySelector('.tut-skip').onclick = e => { e.preventDefault(); if (ch) { Metrics.track('ch_giveup', { id: L.id }); this.close(); } else this.next(); };
     box.querySelector('.tut-next').onclick = () => this.next();
     const hb = box.querySelector('.tut-hint');
     if (hb) hb.onclick = () => {
+      Metrics.track('hint', { id: L.id, k: 'hint' });
       const ht = box.querySelector('.tut-hinttext');
       ht.innerHTML = '💡 ' + (st.hint || 'Look for the control glowing in orange. That’s the one to change!') + (st.show && !this.done ? ' <button type="button" class="tut-show">🪄 Show me</button>' : '');
       ht.style.display = 'block'; hb.style.display = 'none';
       const sm = ht.querySelector('.tut-show');
-      if (sm) sm.onclick = () => { if (typeof st.show === 'function') st.show(T); else setVals(T, st.show); sm.remove(); };
+      if (sm) sm.onclick = () => { Metrics.track('hint', { id: L.id, k: 'show' }); if (typeof st.show === 'function') st.show(T); else setVals(T, st.show); sm.remove(); };
     };
     if (st.quiz) box.querySelectorAll('.tut-opts button').forEach(b => b.onclick = () => {
-      if (+b.dataset.j === st.quiz.answer) { b.classList.add('right'); box.querySelectorAll('.tut-opts button').forEach(x => x.disabled = true); box.querySelector('.tut-msg').textContent = ''; this.complete('Correct! ' + st.quiz.why); }
-      else { b.classList.add('wrong'); box.querySelector('.tut-msg').textContent = 'Not quite. Try again!'; }
+      const right = +b.dataset.j === st.quiz.answer;
+      Metrics.track('quiz', { id: L.id, s: i, ok: right, first: right && !this.wrong });
+      if (right) { b.classList.add('right'); box.querySelectorAll('.tut-opts button').forEach(x => x.disabled = true); box.querySelector('.tut-msg').textContent = ''; this.complete('Correct! ' + st.quiz.why); }
+      else { this.wrong++; b.classList.add('wrong'); box.querySelector('.tut-msg').textContent = 'Not quite. Try again!'; }
     });
     this.footer();
   },
@@ -330,14 +360,16 @@ const Tut = {
     box.querySelector('.tut-skip').style.display = this.done ? 'none' : '';
   },
   complete(msg) {
-    this.done = true; const ok = this.T.tut.querySelector('.tut-ok'); ok.innerHTML = '✅ ' + (msg || 'Nice!'); ok.style.display = 'block'; this.footer();
+    this.done = true; if (this.L.kind !== 'challenge') Metrics.track('tut_step', { id: this.L.id, s: this.i });
+    const ok = this.T.tut.querySelector('.tut-ok'); ok.innerHTML = '✅ ' + (msg || 'Nice!'); ok.style.display = 'block'; this.footer();
     // a challenge counts as solved the moment its last step is done
     if (this.L.kind === 'challenge' && this.i === this.L.steps.length - 1) {
+      Metrics.track('ch_solved', { id: this.L.id });
       const first = !store.get('wl-' + this.L.id); store.set('wl-' + this.L.id, 1); refreshLessons(this.T);
       toast(first ? `🏆 Challenge solved: ${this.L.title}!` : `🏆 Solved again: ${this.L.title}`);
     }
   },
-  next() { if (this.i < this.L.steps.length - 1) this.go(this.i + 1); else { store.set('wl-' + this.L.id, 1); const T = this.T; this.close(); refreshLessons(T); } },
+  next() { if (this.i < this.L.steps.length - 1) this.go(this.i + 1); else { if (this.L.kind !== 'challenge') Metrics.track('tut_done', { id: this.L.id }); store.set('wl-' + this.L.id, 1); const T = this.T; this.close(); refreshLessons(T); } },
   tick() {
     if (!this.T || this.done) return;
     const st = this.L.steps[this.i]; if (!st.check) return;
@@ -432,7 +464,7 @@ function mkTab(id, title) {
   b.onclick = () => select(t); tabs.push(t); return t;
 }
 let active = null;
-function select(t) { Sound.stop(); Tut.close(); active = t; tabs.forEach(x => { x.s.classList.toggle('on', x === t); x.b.classList.toggle('on', x === t); }); history.replaceState(null, '', '#' + t.id); }
+function select(t) { Sound.stop(); Tut.close(); if (active !== t) Metrics.track('tab', { tab: t.id }); active = t; tabs.forEach(x => { x.s.classList.toggle('on', x === t); x.b.classList.toggle('on', x === t); }); history.replaceState(null, '', '#' + t.id); }
 let last = performance.now();
 function loop(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
@@ -828,6 +860,40 @@ function loop(now) {
 })();
 
 /* =====================================================================
+   ABOUT
+   ===================================================================== */
+(function () {
+  const T = mkTab('about', 'ℹ️ About');
+  T.stage.append(el('div', { class: 'about' }, `
+    <h2>🌊 About Wave Visualizer</h2>
+    <p>Wave Visualizer is a hands-on way to learn about <b>waves, sound and simple electronics</b>. It was built for curious middle-school students (around 6th grade and up), and anyone who wants to refresh the basics is welcome too.</p>
+    <p>Instead of memorizing formulas, you <b>drag sliders, grab parts of the graph, listen to real tones and watch circuits come alive</b>, until you can figure out the rules yourself.</p>
+    <h3>What you can explore</h3>
+    <ul>
+      <li><b>〰️ Wave Basics</b>: amplitude, frequency, period, phase, sine and cosine, pitch and loudness.</li>
+      <li><b>➕ Mix Waves</b>: adding waves, interference, intersections, beats and harmony.</li>
+      <li><b>🔌 Resistor</b>: Ohm’s Law with DC and AC.</li>
+      <li><b>🔋 Capacitor</b>: charging, discharging and the time constant τ = R × C.</li>
+      <li><b>🎚️ RC Filter</b>: low-pass filters, cutoff frequency and smoothing a square wave.</li>
+    </ul>
+    <h3>How to use it</h3>
+    <ol>
+      <li>Start with the <b>📖 Guided tutorials</b> on each tab. They explain an idea, then ask you to try it. Stuck? Press <b>💡 Hint</b>.</li>
+      <li>Then try the <b>🏆 Challenges</b>: harder puzzles with no step-by-step help. Your trophies show at the top of the page.</li>
+      <li>Explore freely. There’s no wrong way to drag a slider! 🔉 Turn the volume down a little before playing sounds.</li>
+    </ol>
+    <h3>Privacy</h3>
+    <p>To see which lessons are most useful, the site counts anonymous things like page views, which tabs are used and which tutorials and quizzes are finished. It uses a random ID stored in your browser. It doesn’t collect names, emails or anything you type. Your trophies and progress are saved only in your own browser.</p>
+  `));
+  const c1 = card(T.panel, '💻 Source code');
+  c1.append(el('div', {}, 'Wave Visualizer is open source on GitHub:'),
+    el('a', { class: 'linkbtn', href: 'https://github.com/ngaitonde/wave-visualizer', target: '_blank', rel: 'noopener' }, '⭐ View the code on GitHub ↗'));
+  const c2 = card(T.panel, '💌 Contact & suggestions');
+  c2.append(el('div', {}, 'Have an idea for a new tutorial or challenge, found something confusing, or spotted a bug? Send an email:'),
+    el('a', { class: 'linkbtn', href: 'mailto:n.gaitonde@gmail.com?subject=Wave%20Visualizer%20suggestion' }, '✉️ n.gaitonde@gmail.com'));
+})();
+
+/* =====================================================================
    LESSONS — each step: say (explain), do + check (try it), quiz, setup (preset values), glow (highlight controls)
    ===================================================================== */
 const playIt = T => { if (Sound.owner !== T.api.el.play) T.api.el.play.click(); };
@@ -1110,6 +1176,12 @@ challenges('filter', [
 /* ----- start ----- */
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 window.scrollTo(0, 0);
+Metrics.track('pageview');
+// count interactions per tab: slider releases, button clicks, graph drags, checkbox toggles
+const tabOf = n => { const sec = n.closest && n.closest('section.tab'); return sec ? sec.id.replace('tab-', '') : null; };
+mainEl.addEventListener('change', e => { const tab = tabOf(e.target); if (!tab) return; Metrics.track('act', { tab, k: e.target.type === 'range' ? 'slider' : 'toggle' }); });
+mainEl.addEventListener('click', e => { const b = e.target.closest('button'); const tab = b && tabOf(b); if (tab) Metrics.track('act', { tab, k: 'button' }); });
+mainEl.addEventListener('pointerdown', e => { if (e.target.tagName === 'CANVAS') { const tab = tabOf(e.target); if (tab) Metrics.track('act', { tab, k: 'graph' }); } });
 select(tabs.find(t => t.id === location.hash.slice(1)) || tabs[0]);
 requestAnimationFrame(loop);
 </script>
