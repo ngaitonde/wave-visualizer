@@ -11,6 +11,9 @@ const path = require('path');
 const PORT = +process.env.PORT || 8080;
 const METRICS_PORT = +process.env.METRICS_PORT || 9100;
 const page = fs.readFileSync(path.join(__dirname, 'index.html'));
+// self-hosted fonts (fonts/*.woff2), loaded once at startup
+const FONTS = {};
+for (const f of fs.readdirSync(path.join(__dirname, 'fonts'))) if (/^[a-z0-9-]+\.woff2$/.test(f)) FONTS[f] = fs.readFileSync(path.join(__dirname, 'fonts', f));
 const html = page.toString();
 
 // ---- allowed label values, taken from the page itself so labels stay bounded ----
@@ -119,6 +122,11 @@ http.createServer((req, res) => {
   if ((req.method === 'GET' || req.method === 'HEAD') && (url === '/' || url === '/index.html')) {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
     return res.end(req.method === 'HEAD' ? undefined : page);
+  }
+  const font = url.startsWith('/fonts/') && FONTS[url.slice(7)];
+  if (font && (req.method === 'GET' || req.method === 'HEAD')) {
+    res.writeHead(200, { 'Content-Type': 'font/woff2', 'Cache-Control': 'public, max-age=604800' });
+    return res.end(req.method === 'HEAD' ? undefined : font);
   }
   if (url === '/healthz') { res.writeHead(200); return res.end('ok'); }
   res.writeHead(404, { 'Content-Type': 'text/plain' }); res.end('Not found');

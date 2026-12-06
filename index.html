@@ -4,123 +4,236 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Wave Visualizer – see, hear and build waves</title>
+<script>
+(function () {
+  var pref = 'auto'; try { pref = localStorage.getItem('wv-theme') || 'auto'; } catch (e) { }
+  var dark = pref === 'dark' || (pref === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+})();
+</script>
 <style>
-:root{--ink:#1f2328;--mute:#6b6f76;--faint:#9a9ea5;--line:#e4e1da;--paper:#fbfaf7;--panel:#ffffff;--soft:#f4f2ed;--accent:#1d4ed8;--accent-soft:#eef2fb;--ok:#15803d;--bad:#b42318;--blue:#2563eb;--orange:#ea580c;--purple:#7c3aed;--green:#16a34a;--red:#dc2626}
+/* digits come from Caveat: Kalam's "1" has no flag and reads like a capital I */
+@font-face{font-family:"Hand Digits";src:url("fonts/caveat.woff2") format("woff2");font-weight:400 700;unicode-range:U+0030-0039;size-adjust:124%;font-display:swap}
+@font-face{font-family:"Kalam";src:url("fonts/kalam-400.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Kalam";src:url("fonts/kalam-700.woff2") format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Caveat";src:url("fonts/caveat.woff2") format("woff2");font-weight:400 700;font-display:swap}
+:root{
+  --ink:#26283a; --pen:#1f3f8f; --pencil:#5d6170; --faint:#8c8f9b;
+  --paper:#fffef8; --ml:62px; --pad:92px; --rule:#bcd3ec; --margin:#e7a1a1; --rule-gap:32px;
+  --hl:#fff176; --hl-pink:#ffc1dc; --hl-green:#c8f5b4; --hl-blue:#c4e4ff;
+  --card:#ffffff; --sticky:#fff59d; --line:#d9d3c4; --btn:#ffffff; --on-pen:#ffffff; --card-rule:#f2a2a2; --tab-ink:#26283a; --tape:rgba(255,255,255,.55);
+  --ok:#2e7d32; --bad:#c62828;
+  --blue:#2563eb; --orange:#ea580c; --purple:#7c3aed; --green:#16a34a; --red:#dc2626;
+  --hand:"Hand Digits","Kalam","Segoe Print","Bradley Hand",system-ui,sans-serif;
+  --marker:"Caveat","Segoe Print","Bradley Hand",cursive;
+  --sketch:255px 12px 225px 12px / 12px 225px 12px 255px;
+  color-scheme:light;
+}
+/* dark theme: a chalkboard. Chalk-coloured writing, dim highlighter, slate cards */
+:root[data-theme=dark]{
+  color-scheme:dark;
+  --ink:#ecebe4; --pen:#f3dc7a; --pencil:#b4bdb8; --faint:#8b958f;
+  --paper:#25312d; --rule:rgba(255,255,255,.07); --margin:rgba(255,138,128,.38);
+  --hl:rgba(255,226,64,.30); --hl-pink:rgba(255,120,180,.32); --hl-green:rgba(120,220,120,.28); --hl-blue:rgba(110,180,255,.30);
+  --card:#2d3b36; --sticky:#3d3b27; --line:#475a52; --btn:#34443e; --on-pen:#1c2420; --card-rule:rgba(255,138,128,.45);
+  --ok:#8fdc8f; --bad:#ff9a8f; --tape:rgba(255,255,255,.14);
+  --blue:#8fb8ff; --orange:#ffab73; --purple:#c9adff; --green:#86e39a; --red:#ff9090;
+}
+/* inline colours set from the drawing palette: lighten them on the chalkboard */
+:root[data-theme=dark] [style*="color:#2563eb"]{color:var(--blue)!important}
+:root[data-theme=dark] [style*="color:#ea580c"]{color:var(--orange)!important}
+:root[data-theme=dark] [style*="color:#7c3aed"]{color:var(--purple)!important}
+:root[data-theme=dark] [style*="color:#16a34a"]{color:var(--green)!important}
+:root[data-theme=dark] [style*="color:#dc2626"]{color:var(--red)!important}
+:root[data-theme=dark] [style*="color:#0f766e"]{color:#6fd6c6!important}
+/* graphs are drawn in light colours; flip lightness (keeping hue) so they become chalk on a dark board */
+:root[data-theme=dark] canvas{filter:invert(.9) hue-rotate(180deg) saturate(1.3) brightness(1.05);mix-blend-mode:lighten;background:transparent;box-shadow:none;border-color:#bfc9c4}
+:root[data-theme=dark] nav button{filter:saturate(.75) brightness(.92)}
 *{box-sizing:border-box}
-body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--paper);color:var(--ink);font-size:16px;line-height:1.5}
-h1,h2,.serif{font-family:Charter,"Iowan Old Style","Palatino Linotype",Georgia,serif;font-weight:600;letter-spacing:-.01em}
-a{color:var(--accent)}
-button{font:inherit}
-/* header + tabs */
-header{max-width:1280px;margin:0 auto;padding:22px 24px 0;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
-header h1{margin:0;font-size:30px}
-header p{margin:2px 0 0;color:var(--mute)}
-#trophies{font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
-nav{display:flex;gap:26px;flex-wrap:wrap;max-width:1280px;margin:14px auto 0;padding:0 24px;border-bottom:1px solid var(--line)}
-nav button{border:0;background:none;color:var(--mute);padding:10px 0;font-size:15.5px;font-weight:500;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
-nav button:hover{color:var(--ink)}
-nav button.on{color:var(--ink);border-bottom-color:var(--ink)}
-main{max-width:1280px;margin:0 auto;padding:20px 24px 48px}
-.tab{display:none;grid-template-columns:minmax(0,1fr) 330px;gap:24px}
+html{background:var(--paper)}
+body{margin:0;font-family:var(--hand);font-size:17.5px;line-height:1.45;color:var(--ink);
+  background-color:var(--paper);
+  background-image:
+    linear-gradient(90deg,transparent var(--ml),var(--margin) var(--ml),var(--margin) calc(var(--ml) + 2px),transparent calc(var(--ml) + 2px),transparent calc(var(--ml) + 5px),var(--margin) calc(var(--ml) + 5px),var(--margin) calc(var(--ml) + 6px),transparent calc(var(--ml) + 6px)),
+    repeating-linear-gradient(180deg,transparent 0,transparent calc(var(--rule-gap) - 1px),var(--rule) calc(var(--rule-gap) - 1px),var(--rule) var(--rule-gap));
+  background-position:0 0,0 6px}
+h1,h2,h3,.serif,.marker{font-family:var(--marker);font-weight:700;color:var(--pen)}
+a{color:var(--pen)}
+button{font:inherit;color:inherit}
+input,select{font:inherit}
+/* highlighter */
+.hl,.explain b,.tut-say b,.tut-do b,.tut-ok b,.tut-hinttext b,.about b{
+  font-weight:400;padding:0 .18em;margin:0 -.05em;border-radius:.3em .5em .4em .35em;
+  background:linear-gradient(100deg,rgba(255,241,118,0) 0,var(--hl) .4em,var(--hl) calc(100% - .4em),rgba(255,241,118,0) 100%);
+  -webkit-box-decoration-break:clone;box-decoration-break:clone}
+/* header + binder divider tabs */
+header{max-width:1320px;margin:0 auto;padding:18px 28px 0 var(--pad);display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+header h1{margin:0;font-size:54px;line-height:1;letter-spacing:.5px}
+header h1 span{background:linear-gradient(transparent 58%,var(--hl) 58%,var(--hl) 92%,transparent 92%);padding:0 6px}
+header p{margin:6px 0 0;color:var(--pencil);font-size:20px}
+#trophies{font-size:19px;color:var(--pencil);padding:4px 12px;border:2px dashed var(--line);border-radius:var(--sketch);background:var(--btn)}
+.hdr-right{display:flex;align-items:center;gap:10px;position:relative}
+#gear{width:40px;height:40px;border:2px solid var(--line);border-radius:50%;background:var(--btn);color:var(--pencil);cursor:pointer;display:grid;place-items:center;padding:0}
+#gear:hover,#gear[aria-expanded=true]{color:var(--pen);border-color:var(--pen)}
+#gear svg{width:22px;height:22px;transition:transform .4s}
+#gear:hover svg{transform:rotate(60deg)}
+#settings{position:absolute;right:0;top:calc(100% + 8px);z-index:50;width:250px;background:var(--card);border:1px solid var(--line);border-radius:3px;padding:10px 16px 14px;box-shadow:2px 4px 14px rgba(0,0,0,.18)}
+#settings[hidden]{display:none}
+#settings h3{margin:0 0 6px;font-size:26px}
+#settings .seg{flex-direction:column}
+#settings .seg button{text-align:left;padding:5px 12px}
+nav{display:flex;gap:6px;flex-wrap:wrap;max-width:1320px;margin:16px auto 0;padding:0 28px 0 var(--pad);align-items:flex-end}
+nav button{border:1.5px solid rgba(0,0,0,.12);border-bottom:0;padding:8px 18px 6px;font-size:21px;cursor:pointer;border-radius:14px 14px 0 0;background:var(--tab,#eee);color:var(--tab-ink);transform:translateY(4px);transition:transform .12s}
+nav button:hover{transform:translateY(1px)}
+nav button.on{transform:translateY(0);padding-bottom:10px;font-weight:700;box-shadow:0 -2px 6px rgba(0,0,0,.08)}
+nav button:nth-child(1){--tab:#ffe08a} nav button:nth-child(2){--tab:#ffc4d6} nav button:nth-child(3){--tab:#c6e8ff}
+nav button:nth-child(4){--tab:#c9f0c0} nav button:nth-child(5){--tab:#ffd3a8} nav button:nth-child(6){--tab:#e0d4ff}
+main{max-width:1320px;margin:0 auto;padding:0 28px 56px var(--pad)}
+.tab{display:none;grid-template-columns:minmax(0,7fr) minmax(290px,3fr);gap:24px 26px;padding-top:22px;border-top:3px solid var(--ink)}
 .tab.on{display:grid}
+/* learning row under the workspace: notes | tutorials | challenges */
+.learn{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr);gap:26px;align-items:start;padding-top:18px;border-top:2px dashed var(--line)}
+.learn:empty{display:none}
+.notes>h3{margin:0;font-size:27px;line-height:32px}
+.notes .card{margin-top:18px}
+/* compact control cards */
+.card.compact{padding-bottom:10px}
+.panel .card{padding-bottom:10px}
+.panel .card h3{margin-bottom:8px}
+.panel .ctl{margin:0 0 2px}
+.panel .lab{line-height:1.25;font-size:18px}
+.panel input[type=range]{height:20px;margin:2px 0 4px}
+.panel label.chk{margin:3px 0}
+.card.compact .ctl{margin:2px 0}
+.card.compact h3{margin-bottom:10px}
+.row{display:flex;align-items:center;gap:10px;margin:4px 0}
+.row .rl{width:46px;flex:none;color:var(--pencil);font-size:16.5px}
+.row .seg{flex:1;margin:0}
+.row .seg button{padding:3px 6px;font-size:17px}
+.actions{display:flex;gap:10px;margin-top:10px}
+.actions button.pause,.actions button.play{flex:1;width:auto;min-width:0;margin:0;padding:5px 10px;font-size:19px}
+.eq .note{font-size:17px;color:var(--ink);margin-top:2px}
+.eq .note b{font-weight:400;padding:0 4px;background:linear-gradient(transparent 55%,var(--hl) 55%)}
+@media(max-width:1100px){.learn{grid-template-columns:1fr 1fr} .learn .notes{grid-column:1/-1}}
 @media(max-width:960px){.tab.on{grid-template-columns:1fr}}
-/* stage */
-canvas{width:100%;display:block;background:#fff;border:1px solid var(--line);border-radius:6px}
-canvas.big{height:340px}
-canvas.tall{height:430px}
-canvas.circ{height:150px;margin-bottom:12px}
-.explain{background:none;border-left:2px solid var(--line);padding:2px 0 2px 16px;color:#33373d}
-.explain b{font-weight:600;color:var(--ink)}
-.bar{display:flex;gap:16px;align-items:center;margin-top:12px;flex-wrap:wrap}
-/* side panel */
-.panel{display:flex;flex-direction:column;gap:14px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px 16px}
-.card h3{margin:0 0 8px;font-size:13px;font-weight:600;color:var(--mute)}
+@media(max-width:700px){.learn{grid-template-columns:1fr}}
+@media(max-width:600px){:root{--ml:18px;--pad:34px} header,nav,main{padding-right:12px} header h1{font-size:44px} canvas.big{height:250px}}
+/* graphs: pages taped into the notebook */
+canvas{width:100%;display:block;background:#fff;border:1px solid var(--line);border-radius:3px;box-shadow:1px 2px 5px rgba(60,50,20,.12)}
+canvas.big{height:420px} canvas.tall{height:430px} canvas.circ{height:150px;margin-bottom:14px}
+/* notes written on the ruled paper; own ruling so text sits on the lines */
+.explain{margin-top:14px;padding:0 4px 0 2px;line-height:var(--rule-gap);font-size:18px;color:var(--ink);
+  background:var(--paper) repeating-linear-gradient(180deg,transparent 0,transparent calc(var(--rule-gap) - 1px),var(--rule) calc(var(--rule-gap) - 1px),var(--rule) var(--rule-gap)) local}
+.bar{display:flex;gap:16px;align-items:center;margin-top:14px;flex-wrap:wrap}
+.bar .hint{font-size:17px}
+/* side panel: index cards */
+.panel{display:flex;flex-direction:column;gap:18px}
+.card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:3px;padding:10px 16px 14px;box-shadow:1px 2px 5px rgba(60,50,20,.12);
+  background-image:linear-gradient(180deg,transparent 46px,var(--card-rule) 46px,var(--card-rule) 48px,transparent 48px);background-repeat:no-repeat}
+.card h3{margin:0 0 14px;font-size:27px;line-height:34px;font-weight:700}
 .challenges h3{display:flex;justify-content:space-between;align-items:baseline}
-.ctl{margin:10px 0}
-.lab{display:flex;justify-content:space-between;font-weight:500;font-size:15px}
-.lab b{font-weight:600;font-variant-numeric:tabular-nums}
-input[type=range]{width:100%;height:26px;accent-color:var(--accent)}
-.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;margin:6px 0;background:var(--soft);padding:2px;gap:2px}
-.seg button{flex:1;border:0;border-radius:4px;background:none;color:var(--mute);padding:7px 6px;font-size:14px;font-weight:500;cursor:pointer}
-.seg button.on{background:#fff;color:var(--ink);box-shadow:0 0 0 1px var(--line)}
-button.play,button.pause{border:1px solid var(--ink);background:var(--ink);color:#fff;border-radius:6px;padding:8px 16px;font-size:15px;font-weight:500;cursor:pointer}
-button.play{width:100%;margin-top:8px}
-button.play.on{background:#fff;color:var(--ink)}
-button.pause{min-width:96px}
-button.pause:disabled{background:var(--soft);border-color:var(--line);color:var(--faint);cursor:default}
-button.pre{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:none;padding:8px 2px;font-size:14.5px;color:var(--accent);cursor:pointer}
-button.pre:first-of-type{border-top:0}
-button.pre:hover{text-decoration:underline}
-.hint{font-size:13px;color:var(--mute);margin-top:6px}
-.read{font-variant-numeric:tabular-nums;font-size:15px}
-.read div{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--soft)}
+.ctl{margin:8px 0}
+.lab{display:flex;justify-content:space-between;font-size:19px}
+.lab b{font-weight:400;background:linear-gradient(transparent 55%,var(--hl-blue) 55%);padding:0 4px}
+input[type=range]{width:100%;height:26px;accent-color:var(--pen)}
+.seg{display:flex;gap:8px;margin:6px 0}
+.seg button{flex:1;border:2px solid var(--pencil);border-radius:var(--sketch);background:var(--btn);color:var(--pencil);padding:5px 6px;font-size:18px;cursor:pointer}
+.seg button.on{border-color:var(--pen);color:var(--pen);background:var(--hl-blue);font-weight:700}
+button.play,button.pause{border:2.5px solid var(--pen);background:var(--pen);color:var(--on-pen);border-radius:var(--sketch);padding:6px 18px;font-size:20px;cursor:pointer}
+button.play{width:100%;margin-top:10px}
+button.play.on{background:var(--btn);color:var(--pen)}
+button.pause{min-width:100px}
+button.pause:disabled{background:var(--btn);border-color:var(--line);color:var(--faint);cursor:default}
+button.pre{display:block;width:100%;text-align:left;border:0;background:none;padding:3px 2px;font-size:19px;color:var(--pen);cursor:pointer}
+button.pre::before{content:"→ ";color:var(--pencil)}
+button.pre:hover{text-decoration:underline wavy var(--orange) 1.5px;text-underline-offset:4px}
+.hint{font-size:16.5px;color:var(--pencil);margin-top:6px}
+.read{font-size:19px}
+.read div{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px dashed var(--line)}
 .read div:last-child{border:0}
-.read b{font-weight:600}
-label.chk{display:flex;gap:8px;align-items:center;font-size:15px;margin:6px 0}
-.eq{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--soft);border-radius:4px;padding:8px 10px;font-size:13.5px;margin-top:6px}
-.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.read b{font-weight:400;color:var(--pen);background:linear-gradient(transparent 55%,var(--hl-green) 55%);padding:0 4px}
+label.chk{display:flex;gap:8px;align-items:center;font-size:19px;margin:6px 0}
+label.chk input{width:18px;height:18px;accent-color:var(--pen)}
+.eq{font-family:var(--hand);font-size:20px;background:var(--btn);border:2px dashed var(--line);border-radius:var(--sketch);padding:6px 12px;margin-top:6px;color:var(--pen)}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px}
 /* tutorial + challenge lists */
-.lessons .hint,.challenges .hint{margin:-2px 0 6px}
-button.lesson{display:flex;align-items:baseline;gap:10px;width:100%;text-align:left;border:0;border-top:1px solid var(--soft);background:none;padding:8px 2px;font-size:15px;cursor:pointer;color:var(--ink)}
-button.lesson:hover .lt{color:var(--accent)}
-button.lesson .ln{width:18px;flex:none;color:var(--faint);font-variant-numeric:tabular-nums;font-size:14px}
+.lessons .hint,.challenges .hint{margin:-6px 0 6px}
+button.lesson{display:flex;align-items:baseline;gap:10px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--rule);background:none;padding:4px 2px;font-size:19.5px;cursor:pointer}
+button.lesson:last-child{border-bottom:0}
+button.lesson:hover .lt{text-decoration:underline;text-decoration-color:var(--hl);text-decoration-thickness:.45em;text-underline-offset:-.2em;text-decoration-skip-ink:none}
+button.lesson .ln{width:22px;flex:none;color:var(--pencil);font-family:var(--marker);font-size:22px}
 button.lesson .ln.done{color:var(--ok);font-weight:700}
 button.lesson .lt{flex:1}
-button.lesson small{color:var(--faint);font-size:13px}
-.cprog{font-weight:400;color:var(--mute);font-variant-numeric:tabular-nums}
-/* tutorial box */
-.tut{display:none;background:#fff;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:6px;padding:14px 18px;margin-bottom:16px;font-size:16.5px}
-.tut-head{display:flex;align-items:baseline;gap:12px;margin-bottom:6px;flex-wrap:wrap}
-.tut-kind{font-size:12.5px;font-weight:600;color:var(--accent)}
-.tut-head .tut-title{font-size:19px}
-.tut-dots{display:flex;gap:4px;align-self:center}
-.tut-dots i{width:16px;height:3px;border-radius:2px;background:var(--line)}
-.tut-dots i.past,.tut-dots i.now{background:var(--accent)}
-.tut-n{color:var(--faint);font-size:13px;flex:1}
-.tut-x{border:0;background:none;font-size:18px;cursor:pointer;color:var(--faint);line-height:1}
-.tut-x:hover{color:var(--ink)}
-.tut-say{margin:4px 0 8px;color:#33373d}
-.tut-do{background:var(--accent-soft);padding:9px 12px;border-radius:4px;margin:10px 0}
-.tut-do>b:first-child{color:var(--accent);font-weight:600}
-.tut-q{font-weight:600;margin:10px 0 8px}
-.tut-opts{display:flex;gap:8px;flex-wrap:wrap}
-.tut-opts button{border:1px solid var(--line);background:#fff;border-radius:6px;padding:7px 16px;font-size:15.5px;cursor:pointer}
-.tut-opts button:hover:not(:disabled){border-color:var(--ink)}
-.tut-opts button.right{border-color:var(--ok);color:var(--ok);background:#f0f8f2}
-.tut-opts button.wrong{border-color:var(--bad);color:var(--bad);background:#fdf3f2}
-.tut-msg{color:var(--bad);font-size:14.5px;margin-top:6px;min-height:1em}
+button.lesson small{color:var(--faint);font-size:16px}
+.cprog{font-family:var(--hand);font-weight:400;font-size:17px;color:var(--pencil)}
+/* tutorial box: a sticky note */
+.tut{display:none;position:relative;background:var(--sticky);border-radius:2px 2px 18px 2px;padding:20px 22px 16px;margin:8px 0 22px;font-size:18.5px;box-shadow:2px 4px 10px rgba(80,70,0,.22)}
+.tut::before{content:"";position:absolute;top:-11px;left:50%;width:120px;height:24px;transform:translateX(-50%) rotate(-2deg);background:var(--tape);border:1px solid rgba(0,0,0,.06);box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.tut-head{display:flex;align-items:baseline;gap:14px;margin-bottom:4px;flex-wrap:wrap}
+.tut-kind{font-size:17px;color:var(--pencil);text-transform:lowercase}
+.tut-head .tut-title{font-size:32px;line-height:1.05}
+.tut-dots{display:flex;gap:5px;align-self:center}
+.tut-dots i{width:14px;height:14px;border:2px solid var(--pencil);border-radius:50%}
+.tut-dots i.past,.tut-dots i.now{background:var(--pen);border-color:var(--pen)}
+.tut-n{color:var(--pencil);font-size:16px;flex:1}
+.tut-x{border:0;background:none;font-size:22px;cursor:pointer;color:var(--pencil);line-height:1}
+.tut-x:hover{color:var(--bad)}
+.tut-say{margin:4px 0 8px}
+.tut .tut-say b,.tut .tut-do b:not(:first-child),.tut .tut-ok b,.tut .tut-hinttext b{background:linear-gradient(100deg,rgba(196,228,255,0) 0,var(--hl-blue) .4em,var(--hl-blue) calc(100% - .4em),rgba(196,228,255,0) 100%)}
+.tut-do{margin:10px 0;padding:2px 0}
+.tut-do>b:first-child{background:linear-gradient(100deg,rgba(255,193,220,0) 0,var(--hl-pink) .4em,var(--hl-pink) calc(100% - .4em),rgba(255,193,220,0) 100%);font-family:var(--marker);font-size:25px;font-weight:700;color:var(--ink)}
+.tut-q{margin:10px 0 8px;font-size:21px}
+.tut-opts{display:flex;gap:10px;flex-wrap:wrap}
+.tut-opts button{border:2px solid var(--pencil);background:var(--btn);border-radius:var(--sketch);padding:4px 18px;font-size:20px;cursor:pointer}
+.tut-opts button:hover:not(:disabled){border-color:var(--pen);color:var(--pen)}
+.tut-opts button.right{border-color:var(--ok);color:var(--ok);background:var(--hl-green)}
+.tut-opts button.wrong{border-color:var(--bad);color:var(--bad);text-decoration:line-through}
+.tut-msg{color:var(--bad);font-size:18px;margin-top:6px;min-height:1em}
 .tut-hintbox{margin:6px 0}
-.tut-hint{border:0;background:none;color:var(--accent);padding:0;font-size:14.5px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
-.tut-hinttext{display:none;border-left:2px solid #d6a700;padding:4px 0 4px 12px;color:#4a4130;font-size:15px}
-.tut-show{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:4px;padding:2px 10px;font-size:13.5px;cursor:pointer;margin-left:6px}
-.tut-ok{display:none;border-left:2px solid var(--ok);padding:4px 0 4px 12px;margin:10px 0;color:#1d4d2c}
-.tut-foot{display:flex;align-items:center;gap:14px;margin-top:12px}
-.tut-foot button{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:6px;padding:7px 16px;font-size:15px;cursor:pointer}
-.tut-foot .tut-next{background:var(--ink);border-color:var(--ink);color:#fff}
-.tut-foot button:disabled{opacity:.35;cursor:default}
-.tut-skip{color:var(--faint);font-size:13px}
-.glow{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px;animation:glow 1.6s ease-in-out infinite}
-@keyframes glow{50%{outline-color:#a9bdf0}}
+.tut-hint{border:0;background:none;color:var(--pen);padding:0;font-size:19px;cursor:pointer;text-decoration:underline wavy;text-decoration-thickness:1.5px;text-underline-offset:4px}
+.tut-hinttext{display:none;padding:4px 0;color:var(--ink)}
+.tut-hinttext::before{content:"hint: ";font-family:var(--marker);font-weight:700;font-size:24px;color:var(--orange)}
+.tut-show{border:2px solid var(--pen);background:var(--btn);color:var(--pen);border-radius:var(--sketch);padding:0 12px;font-size:17px;cursor:pointer;margin-left:6px}
+.tut-ok{display:none;margin:10px 0;color:var(--ink)}
+.tut-ok::before{content:"✓ ";color:var(--ok);font-family:var(--marker);font-weight:700;font-size:26px}
+.tut-foot{display:flex;align-items:center;gap:14px;margin-top:10px}
+.tut-foot button{border:2px solid var(--ink);background:var(--btn);border-radius:var(--sketch);padding:3px 18px;font-size:20px;cursor:pointer}
+.tut-foot .tut-next{background:var(--ink);color:var(--on-pen)}
+.tut-foot button:disabled{opacity:.3;cursor:default}
+.tut-skip{color:var(--pencil);font-size:16.5px}
+.glow{outline:3px dashed var(--orange);outline-offset:4px;border-radius:6px;animation:glow 1.4s ease-in-out infinite}
+@keyframes glow{50%{outline-color:rgba(234,88,12,.25)}}
 /* toast */
-.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:6px;font-size:15px;z-index:99;transition:opacity .5s}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) rotate(-1deg);background:var(--sticky);color:var(--ink);padding:10px 22px;font-size:21px;z-index:99;border:1px solid var(--line);box-shadow:2px 4px 12px rgba(0,0,0,.2);transition:opacity .5s}
 .toast.out{opacity:0}
 /* about */
-.about{max-width:700px;font-size:16.5px;color:#33373d}
-.about h2{margin:0 0 10px;font-size:28px;color:var(--ink)}
-.about h3{margin:22px 0 6px;font-size:17px;color:var(--ink)}
-.about li{margin:4px 0}
-a.linkbtn{display:block;margin-top:8px;font-weight:500;text-decoration:none}
-a.linkbtn:hover{text-decoration:underline}
+.about{max-width:720px;font-size:18.5px;line-height:var(--rule-gap);
+  background:var(--paper) repeating-linear-gradient(180deg,transparent 0,transparent calc(var(--rule-gap) - 1px),var(--rule) calc(var(--rule-gap) - 1px),var(--rule) var(--rule-gap)) local}
+.about h2{margin:0;font-size:44px;line-height:64px}
+.about h3{margin:0;font-size:31px;line-height:64px}
+.about p,.about ul,.about ol{margin:0 0 var(--rule-gap)}
+a.linkbtn{display:block;margin-top:8px;font-size:19px}
 </style>
 </head>
 <body>
 <header>
   <div>
-  <h1>Wave Visualizer</h1>
+  <h1><span>Wave Visualizer</span></h1>
   <p>An interactive introduction to waves, sound and simple circuits.</p>
   </div>
-  <div id="trophies"></div>
+  <div class="hdr-right">
+    <div id="trophies"></div>
+    <button id="gear" aria-label="Settings" aria-haspopup="true" aria-expanded="false" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+    <div id="settings" role="dialog" aria-label="Settings" hidden>
+      <h3>Settings</h3>
+      <div class="lab">Theme</div>
+      <div class="seg" id="theme-seg">
+        <button data-theme="light">Light (paper)</button>
+        <button data-theme="dark">Dark (chalkboard)</button>
+        <button data-theme="auto">Auto (match device)</button>
+      </div>
+    </div>
+  </div>
 </header>
 <nav id="tabs"></nav>
 <main id="main"></main>
@@ -169,10 +282,10 @@ function plot(g, box, o) {
   const Y = v => y + h * (1 - (v - o.y0) / (o.y1 - o.y0));
   g.save();
   g.fillStyle = '#fff'; g.fillRect(x, y, w, h);
-  g.font = '12px system-ui'; g.lineWidth = 1;
+  g.font = '13px "Hand Digits", "Kalam", system-ui'; g.lineWidth = 1;
   let xt;
   if (o.xlog) { xt = []; for (let k = Math.ceil(Math.log10(o.x0)); k <= Math.log10(o.x1) + 1e-9; k++) xt.push(Math.pow(10, k)); }
-  else xt = niceTicks(o.x0, o.x1, o.xn || 8);
+  else xt = niceTicks(o.x0, o.x1, o.xn || Math.max(2, Math.min(8, Math.round(w / 75))));
   const yt = o.yticks || niceTicks(o.y0, o.y1, o.yn || 4);
   g.textAlign = 'center'; g.textBaseline = 'top';
   xt.forEach(v => { const px = X(v); g.strokeStyle = '#e2e8f0'; g.beginPath(); g.moveTo(px, y); g.lineTo(px, y + h); g.stroke(); g.fillStyle = '#64748b'; g.fillText((o.xf || String)(v), px, y + h + 4); });
@@ -180,7 +293,7 @@ function plot(g, box, o) {
   yt.forEach(v => { const py = Y(v); g.strokeStyle = '#e2e8f0'; g.beginPath(); g.moveTo(x, py); g.lineTo(x + w, py); g.stroke(); g.fillStyle = '#64748b'; g.fillText((o.yf || String)(v), x - 6, py); });
   if (o.y0 < 0 && o.y1 > 0) { g.strokeStyle = '#94a3b8'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, Y(0)); g.lineTo(x + w, Y(0)); g.stroke(); }
   g.strokeStyle = '#cbd5e1'; g.lineWidth = 1; g.strokeRect(x, y, w, h);
-  g.fillStyle = '#475569'; g.font = '600 12px system-ui';
+  g.fillStyle = '#475569'; g.font = '600 13px "Hand Digits", "Kalam", system-ui';
   if (o.xl) { g.textAlign = 'right'; g.textBaseline = 'bottom'; g.fillText(o.xl, x + w - 4, y + h - 4); }
   if (o.yl) { g.save(); g.translate(14, y + h / 2); g.rotate(-Math.PI / 2); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(o.yl, 0, 0); g.restore(); }
   g.restore();
@@ -203,12 +316,12 @@ function poly(g, P, xs, ys, color, lw = 3) {
 function hline(g, P, yv, color, dash = [6, 5], lw = 1.5) { P.clip(() => { g.strokeStyle = color; g.lineWidth = lw; g.setLineDash(dash); g.beginPath(); g.moveTo(P.box.x, P.Y(yv)); g.lineTo(P.box.x + P.box.w, P.Y(yv)); g.stroke(); g.setLineDash([]); }); }
 function vline(g, P, xv, color, dash = [6, 5], lw = 1.5) { P.clip(() => { g.strokeStyle = color; g.lineWidth = lw; g.setLineDash(dash); g.beginPath(); g.moveTo(P.X(xv), P.box.y); g.lineTo(P.X(xv), P.box.y + P.box.h); g.stroke(); g.setLineDash([]); }); }
 function dotAt(g, P, xv, yv, color, r = 6) { g.beginPath(); g.arc(P.X(xv), P.Y(yv), r, 0, TAU); g.fillStyle = color; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); }
-function text(g, s, x, y, color = '#334155', font = '600 13px system-ui', align = 'left', base = 'middle') { g.font = font; g.fillStyle = color; g.textAlign = align; g.textBaseline = base; g.fillText(s, x, y); }
-function legend(g, x, y, items) { let cx = x; items.forEach(([c, s]) => { g.fillStyle = c; g.beginPath(); g.arc(cx + 5, y, 5, 0, TAU); g.fill(); text(g, s, cx + 14, y, '#334155', '600 13px system-ui'); cx += 24 + g.measureText(s).width; }); }
+function text(g, s, x, y, color = '#334155', font = '600 14px "Hand Digits", "Kalam", system-ui', align = 'left', base = 'middle') { g.font = font; g.fillStyle = color; g.textAlign = align; g.textBaseline = base; g.fillText(s, x, y); }
+function legend(g, x, y, items) { let cx = x; items.forEach(([c, s]) => { g.fillStyle = c; g.beginPath(); g.arc(cx + 5, y, 5, 0, TAU); g.fill(); text(g, s, cx + 14, y, '#334155', '600 14px "Hand Digits", "Kalam", system-ui'); cx += 24 + g.measureText(s).width; }); }
 function arrowH(g, x0, x1, y, color, label) {
   g.strokeStyle = color; g.fillStyle = color; g.lineWidth = 2;
   g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.moveTo(x0, y - 6); g.lineTo(x0, y + 6); g.moveTo(x1, y - 6); g.lineTo(x1, y + 6); g.stroke();
-  if (label) { g.font = '700 13px system-ui'; const tw = g.measureText(label).width; if (tw + 30 < x1 - x0) text(g, label, (x0 + x1) / 2, y - 11, color, '700 13px system-ui', 'center'); else text(g, label, x1 + 16, y, color, '700 13px system-ui', 'left'); }
+  if (label) { g.font = '700 14px "Hand Digits", "Kalam", system-ui'; const tw = g.measureText(label).width; if (tw + 30 < x1 - x0) text(g, label, (x0 + x1) / 2, y - 11, color, '700 14px "Hand Digits", "Kalam", system-ui', 'center'); else text(g, label, x1 + 16, y, color, '700 14px "Hand Digits", "Kalam", system-ui', 'left'); }
 }
 
 /* ----- UI widgets ----- */
@@ -239,6 +352,7 @@ function seg(parent, opts, val, cb) {
   opts.forEach(([k, l]) => { const b = el('button', { type: 'button' }, l); b.onclick = () => { set(k); cb(k); }; d.append(b); bs.push([k, b]); });
   set(val); parent.append(d); return { set, choose(k) { set(k); cb(k); }, el: d };
 }
+function row(parent, label) { const r = el('div', { class: 'row' }); r.append(el('span', { class: 'rl' }, label)); parent.append(r); return r; }
 function checkbox(parent, label, checked) { const l = el('label', { class: 'chk' }); const i = el('input', { type: 'checkbox' }); i.checked = checked; l.append(i, label); parent.append(l); return i; }
 function card(panel, title, cls = '') { const c = el('div', { class: 'card ' + cls }); if (title) c.append(el('h3', {}, title)); panel.append(c); return c; }
 function readouts(parent, rows) {
@@ -383,11 +497,19 @@ const Tut = {
     const a = this.vals(); if (st.check(a)) this.complete(typeof st.ok === 'function' ? st.ok(a) : st.ok);
   }
 };
+function notesCol(T) {
+  if (T.notes) return T.notes;
+  T.notes = el('div', { class: 'notes' }); T.notes.append(el('h3', {}, 'Notes'));
+  const ex = T.stage.querySelector(':scope > .explain'); if (ex) { ex.style.marginTop = '0'; T.notes.append(ex); }
+  // explanatory cards (pictures, presets) belong with the notes, not the controls
+  T.panel.querySelectorAll(':scope > .card.learnish').forEach(c => T.notes.append(c));
+  T.learn.prepend(T.notes); return T.notes;
+}
 function lessons(id, list) {
   const T = tabs.find(t => t.id === id); T.lessons = list;
   const c = el('div', { class: 'card lessons' }); c.append(el('h3', {}, 'Guided tutorials'));
   list.forEach(L => { const b = el('button', { class: 'lesson', type: 'button' }); b.onclick = () => Tut.open(T, L); L.btn = b; c.append(b); });
-  T.panel.prepend(c); refreshLessons(T);
+  notesCol(T); T.notes.after(c); refreshLessons(T);
 }
 function challenges(id, list) {
   const T = tabs.find(t => t.id === id); T.challenges = list;
@@ -395,7 +517,7 @@ function challenges(id, list) {
   c.append(el('div', { class: 'hint', style: 'margin:-2px 0 4px' }, 'Open-ended problems with no step-by-step help. Hints are available.'));
   list.forEach(L => { L.kind = 'challenge'; const b = el('button', { class: 'lesson chal', type: 'button' }); b.onclick = () => Tut.open(T, L); L.btn = b; c.append(b); });
   T.cprog = c.querySelector('.cprog');
-  const lc = T.panel.querySelector('.lessons'); if (lc) lc.after(c); else T.panel.prepend(c);
+  notesCol(T); const lc = T.learn.querySelector('.lessons'); (lc || T.notes).after(c);
   refreshLessons(T);
 }
 const LEVEL = { 1: 'Easy', 2: 'Medium', 3: 'Hard' };
@@ -425,7 +547,7 @@ function drawCircuit(g, w, h, o) {
     const zs = [-34, -26, -14, -2, 10, 22, 34, 46];
     g.lineTo(cx - 36, T); for (let i = 0; i < 6; i++) g.lineTo(cx - 30 + i * 12, T + (i % 2 ? 10 : -10)); g.lineTo(cx + 36, T); g.lineTo(cx + 46, T);
     g.strokeStyle = '#b45309'; g.lineWidth = 3.5; g.stroke();
-    text(g, o.resLabel || 'R', cx, T - 18, '#b45309', '700 13px system-ui', 'center');
+    text(g, o.resLabel || 'R', cx, T - 18, '#b45309', '700 14px "Hand Digits", "Kalam", system-ui', 'center');
   }
   // capacitor on right edge
   if (o.cap) {
@@ -435,8 +557,8 @@ function drawCircuit(g, w, h, o) {
     g.strokeStyle = q >= 0 ? `rgba(220,38,38,${.25 + .75 * a})` : `rgba(37,99,235,${.25 + .75 * a})`; g.beginPath(); g.moveTo(R - 22, cy - 7); g.lineTo(R + 22, cy - 7); g.stroke();
     g.strokeStyle = q >= 0 ? `rgba(37,99,235,${.25 + .75 * a})` : `rgba(220,38,38,${.25 + .75 * a})`; g.beginPath(); g.moveTo(R - 22, cy + 7); g.lineTo(R + 22, cy + 7); g.stroke();
     g.lineCap = 'butt';
-    text(g, o.capLabel || 'C', R + 30, cy, '#0f766e', '700 13px system-ui', 'left');
-    if (Math.abs(q) > 0.05) { text(g, q >= 0 ? '+' : '−', R - 30, cy - 7, '#dc2626', '700 15px system-ui', 'center'); text(g, q >= 0 ? '−' : '+', R - 30, cy + 7, '#2563eb', '700 15px system-ui', 'center'); }
+    text(g, o.capLabel || 'C', R + 30, cy, '#0f766e', '700 14px "Hand Digits", "Kalam", system-ui', 'left');
+    if (Math.abs(q) > 0.05) { text(g, q >= 0 ? '+' : '−', R - 30, cy - 7, '#dc2626', '700 16px "Hand Digits", "Kalam", system-ui', 'center'); text(g, q >= 0 ? '−' : '+', R - 30, cy + 7, '#2563eb', '700 16px "Hand Digits", "Kalam", system-ui', 'center'); }
   }
   // source on left edge
   g.fillStyle = '#fff'; g.strokeStyle = o.srcOn === false ? '#94a3b8' : '#475569'; g.lineWidth = 3;
@@ -446,8 +568,8 @@ function drawCircuit(g, w, h, o) {
     if (o.src === 'ac') for (let i = 0; i <= 24; i++) { const px = L - 12 + i, py = cy - Math.sin(i / 24 * TAU) * 7; i ? g.lineTo(px, py) : g.moveTo(px, py); }
     else { g.moveTo(L - 12, cy + 6); g.lineTo(L - 12, cy - 6); g.lineTo(L, cy - 6); g.lineTo(L, cy + 6); g.lineTo(L + 12, cy + 6); g.lineTo(L + 12, cy - 6); }
     g.strokeStyle = o.srcOn === false ? '#94a3b8' : COL.blue; g.lineWidth = 2.5; g.stroke();
-  } else { text(g, '+', L, cy - 7, o.srcOn === false ? '#94a3b8' : COL.red, '700 16px system-ui', 'center'); text(g, '−', L, cy + 8, o.srcOn === false ? '#94a3b8' : COL.blue, '700 16px system-ui', 'center'); }
-  text(g, o.srcLabel || '', L - 28, cy, '#334155', '700 13px system-ui', 'right');
+  } else { text(g, '+', L, cy - 7, o.srcOn === false ? '#94a3b8' : COL.red, '700 17px "Hand Digits", "Kalam", system-ui', 'center'); text(g, '−', L, cy + 8, o.srcOn === false ? '#94a3b8' : COL.blue, '700 17px "Hand Digits", "Kalam", system-ui', 'center'); }
+  text(g, o.srcLabel || '', L - 28, cy, '#334155', '700 14px "Hand Digits", "Kalam", system-ui', 'right');
   // moving charges
   const pos = s => { let d = ((s % 1) + 1) % 1 * P; if (d < W) return [L + d, T]; d -= W; if (d < H) return [R, T + d]; d -= H; if (d < W) return [R - d, B]; d -= W; return [L, B - d]; };
   for (let i = 0; i < 24; i++) {
@@ -464,11 +586,11 @@ function drawCircuit(g, w, h, o) {
 const tabs = [], navEl = document.getElementById('tabs'), mainEl = document.getElementById('main');
 function mkTab(id, title) {
   // section id must NOT equal the URL hash, or the browser jumps to it and scrolls the header away
-  const s = el('section', { class: 'tab', id: 'tab-' + id }), stage = el('div', { class: 'stage' }), panel = el('aside', { class: 'panel' });
-  s.append(stage, panel); mainEl.append(s);
+  const s = el('section', { class: 'tab', id: 'tab-' + id }), stage = el('div', { class: 'stage' }), panel = el('aside', { class: 'panel' }), learn = el('div', { class: 'learn' });
+  s.append(stage, panel, learn); mainEl.append(s);
   const tut = el('div', { class: 'tut' }); stage.append(tut);
   const b = el('button', { type: 'button' }, title); navEl.append(b);
-  const t = { id, s, stage, panel, b, tut, render() { } };
+  const t = { id, s, stage, panel, learn, b, tut, render() { } };
   b.onclick = () => select(t); tabs.push(t); return t;
 }
 let active = null;
@@ -490,7 +612,7 @@ function loop(now) {
   const st = { mode: 'slow', fn: 'sin', shift: 0, geo: null, drag: false };
   const cv = el('canvas', { class: 'big', style: 'touch-action:none' }); T.stage.append(cv);
   const bar = el('div', { class: 'bar' }), pauseBtn = el('button', { type: 'button', class: 'pause' }, 'Pause');
-  bar.append(pauseBtn, el('span', { class: 'hint', style: 'font-size:14px;margin:0;flex:1' }, 'You can drag parts of the graph. The <b style="color:#ea580c">orange dot</b> moves through time · the <b style="color:#16a34a">green dashed lines</b> change the amplitude · the <b style="color:#7c3aed">purple handle</b> stretches one cycle (changing the frequency).'));
+  bar.append(el('span', { class: 'hint', style: 'margin:0;flex:1' }, 'You can drag parts of the graph. The <b style="color:#ea580c">orange dot</b> moves through time · the <b style="color:#16a34a">green dashed lines</b> change the amplitude · the <b style="color:#7c3aed">purple handle</b> stretches one cycle (changing the frequency).'));
   const info = el('div', { class: 'explain', style: 'margin-top:10px' });
   T.stage.append(bar, info);
   pauseBtn.onclick = () => { anim.checked = !anim.checked; };
@@ -526,26 +648,28 @@ function loop(now) {
   cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
   cv.addEventListener('pointerleave', () => { if (!st.drag) st.hover = null; });
 
-  const c1 = card(T.panel, 'Wave type');
-  const fnSeg = seg(c1, [['sin', 'Sine'], ['cos', 'Cosine']], 'sin', k => st.fn = k);
-  const modeSeg = seg(c1, [['slow', 'Slow motion'], ['sound', 'Real sound']], 'slow', k => { st.mode = k; configure(); });
-  const c2 = card(T.panel, 'Controls');
+  const c1 = card(T.panel, 'Wave', 'compact');
+  const fnSeg = seg(row(c1, 'Type'), [['sin', 'Sine'], ['cos', 'Cosine']], 'sin', k => st.fn = k);
+  const modeSeg = seg(row(c1, 'Mode'), [['slow', 'Slow motion'], ['sound', 'Real sound']], 'slow', k => { st.mode = k; configure(); });
+  const acts = el('div', { class: 'actions' }); c1.append(acts);
+  const c2 = card(T.panel, 'Controls', 'compact');
   const sA = slider(c2, { label: 'Amplitude (height / loudness)', min: 0.1, max: 1, step: 0.05, value: 0.7, color: COL.blue, fmt: v => fmt.n(v) });
   const sF = slider(c2, { label: 'Frequency (wiggles per second)', min: 1, max: 10, step: 0.5, value: 3, color: COL.blue, fmt: fmt.hz });
   const sP = slider(c2, { label: 'Phase (head start)', min: 0, max: 360, step: 5, value: 0, color: COL.blue, fmt: v => v + '°' });
-  const anim = checkbox(c2, 'Animate', true);
+  const anim = checkbox(c2, 'Animate', true); anim.parentNode.style.display = 'none'; // the Pause / Play button drives this
   function configure() {
     st.shift = 0;
     if (st.mode === 'slow') sF.configure({ min: 1, max: 10, step: 0.5, value: 3 });
     else sF.configure({ min: 110, max: 1760, log: true, value: 440 });
   }
-  const sb = soundBtn(c2, () => st.mode === 'sound' ? [{ f: sF.value, a: sA.value, phi: (sP.value * Math.PI / 180) + (st.fn === 'cos' ? Math.PI / 2 : 0) }] : null, 'Switch to “Real sound” to hear it. Turn your volume down a little first.');
-  const c3 = card(T.panel, 'The math'); const eq = el('div', { class: 'eq' }); c3.append(eq);
+  const sb = soundBtn(acts, () => st.mode === 'sound' ? [{ f: sF.value, a: sA.value, phi: (sP.value * Math.PI / 180) + (st.fn === 'cos' ? Math.PI / 2 : 0) }] : null, 'Switch to “Real sound” to hear it. Turn your volume down a little first.');
+  acts.prepend(pauseBtn); c1.append(sb.note);
+  const c3 = card(T.panel, 'The math', 'compact'); const eq = el('div', { class: 'eq' }); c3.append(eq);
   T.api = {
     s: { A: sA, F: sF, P: sP },
     opts: { mode: k => { if (st.mode !== k) modeSeg.choose(k); }, fn: k => fnSeg.choose(k), anim: v => { anim.checked = v; st.shift = 0; st.drags = 0; } },
     get: { drags: () => st.drags || 0, mode: () => st.mode, fn: () => st.fn, anim: () => anim.checked, playing: () => Sound.owner === sb.btn },
-    el: { A: sA.el, F: sF.el, P: sP.el, mode: modeSeg.el, fn: fnSeg.el, anim: anim.parentNode, play: sb.btn, circle: cv, wave: cv, pause: pauseBtn }
+    el: { A: sA.el, F: sF.el, P: sP.el, mode: modeSeg.el, fn: fnSeg.el, anim: pauseBtn, play: sb.btn, circle: cv, wave: cv, pause: pauseBtn }
   };
 
   T.render = (now, dt) => {
@@ -557,9 +681,11 @@ function loop(now) {
     const shift = st.shift;
     const F = st.fn === 'sin' ? Math.sin : Math.cos;
     // the circle sits left of the graph and shares its vertical scale (1 unit = r1 pixels)
-    const boxY = 12, boxH = h - 52, Y0 = -1.35, Y1 = 1.6, r1 = boxH / (Y1 - Y0), circW = 2 * r1 + 44;
+    const Y0 = -1.35, Y1 = 1.6; let boxH = h - 52, r1 = boxH / (Y1 - Y0);
+    const r1max = (w * 0.42 - 44) / 2; if (r1 > r1max) { r1 = r1max; boxH = r1 * (Y1 - Y0); } // narrow screens: keep the shared scale, shrink both
+    const boxY = Math.max(12, (h - 40 - boxH) / 2), circW = 2 * r1 + 44;
     const P = plot(g, { x: circW + 50, y: boxY, w: w - circW - 66, h: boxH }, { x0: 0, x1: Tw, y0: Y0, y1: Y1, xf: fmt.t, yticks: [-1, -0.5, 0, 0.5, 1], xl: 'time →', yl: '' });
-    text(g, sound ? '↑ air pressure' : '↑ height', P.box.x + P.box.w - 6, P.Y(1.47), '#475569', '600 12px system-ui', 'right');
+    text(g, sound ? '↑ air pressure' : '↑ height', P.box.x + P.box.w - 6, P.Y(1.47), '#475569', '600 13px "Hand Digits", "Kalam", system-ui', 'right');
     const active = k => st.drag === k || (!st.drag && st.hover === k);
     const ampOn = active('amp'), frqOn = active('freq');
     hline(g, P, A, COL.green, [6, 5], ampOn ? 3.5 : 1.5); hline(g, P, -A, COL.green, [6, 5], ampOn ? 3.5 : 1.5);
@@ -567,16 +693,16 @@ function loop(now) {
     if (st.per != null) { const y = P.Y(1.32); arrowH(g, P.X(0), P.X(per), y, COL.purple, `one cycle = ${fmt.t(per)}${frqOn ? `  →  ${fmt.hz(f)}` : ''}`); }
     curve(g, P, t => A * F(TAU * f * (t + shift) + ph), COL.blue, 4);
     // grab handles: green tabs on the amplitude lines, purple knob on the end of one cycle
-    const tab = (y, label) => { const x = P.box.x + 18; g.fillStyle = COL.green; g.beginPath(); g.roundRect(x, y - 10, 24, 20, 6); g.fill(); text(g, label, x + 12, y + 1, '#fff', '700 13px system-ui', 'center'); };
+    const tab = (y, label) => { const x = P.box.x + 18; g.fillStyle = COL.green; g.beginPath(); g.roundRect(x, y - 10, 24, 20, 6); g.fill(); text(g, label, x + 12, y + 1, '#fff', '700 14px "Hand Digits", "Kalam", system-ui', 'center'); };
     tab(P.Y(A), '⇕'); tab(P.Y(-A), '⇕');
     if (st.per != null) {
       const hx = P.X(per), hy = P.Y(1.32);
       g.beginPath(); g.arc(hx, hy, frqOn ? 11 : 9, 0, TAU); g.fillStyle = COL.purple; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke();
-      text(g, '⇔', hx, hy + 1, '#fff', '700 12px system-ui', 'center');
+      text(g, '⇔', hx, hy + 1, '#fff', '700 13px "Hand Digits", "Kalam", system-ui', 'center');
     }
     const ax = P.X(Tw) - 16; g.strokeStyle = COL.green; g.fillStyle = COL.green; g.lineWidth = 2;
     g.beginPath(); g.moveTo(ax, P.Y(0)); g.lineTo(ax, P.Y(A)); g.moveTo(ax - 5, P.Y(A) + 7); g.lineTo(ax, P.Y(A)); g.lineTo(ax + 5, P.Y(A) + 7); g.stroke();
-    text(g, `amplitude = ${fmt.n(A)}`, ax - 8, P.Y(A / 2), COL.green, '700 13px system-ui', 'right');
+    text(g, `amplitude = ${fmt.n(A)}`, ax - 8, P.Y(A / 2), COL.green, '700 14px "Hand Digits", "Kalam", system-ui', 'right');
 
     // ---- spinning-dot circle, same frame of reference as the graph ----
     const cx = 22 + r1, cy = P.Y(0), th = TAU * f * shift + ph, R = r1 * A, sinOn = st.fn === 'sin';
@@ -604,16 +730,16 @@ function loop(now) {
       const gx = cx + R * Math.cos(th + Math.PI / 2), gy = cy - R * Math.sin(th + Math.PI / 2);
       g.setLineDash([3, 4]); g.strokeStyle = COL.purple; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, R, -a0, -a0 - Math.PI / 2, true); g.stroke(); g.setLineDash([]);
       g.beginPath(); g.arc(gx, gy, 7, 0, TAU); g.fillStyle = '#c4b5fd'; g.fill(); g.strokeStyle = COL.purple; g.lineWidth = 2; g.stroke();
-      text(g, '+90°', (dx + gx) / 2 + (cx - (dx + gx) / 2) * -0.35, (dy + gy) / 2 + (cy - (dy + gy) / 2) * -0.35, COL.purple, '700 12px system-ui', 'center');
+      text(g, '+90°', (dx + gx) / 2 + (cx - (dx + gx) / 2) * -0.35, (dy + gy) / 2 + (cy - (dy + gy) / 2) * -0.35, COL.purple, '700 13px "Hand Digits", "Kalam", system-ui', 'center');
       lx = gx; ly = gy;
     }
     // link: dashed line from the circle straight across to where the wave is "now" (t = 0, left edge)
     g.setLineDash([6, 5]); g.strokeStyle = COL.orange; g.lineWidth = 2; g.beginPath(); g.moveTo(lx, ly); g.lineTo(P.X(0), ly); g.stroke(); g.setLineDash([]);
     g.beginPath(); g.arc(dx, dy, st.drag === 'dot' ? 10 : 8, 0, TAU); g.fillStyle = COL.orange; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.stroke();
-    text(g, `angle ${deg}°`, cx + r1, boxY + 12, '#b45309', '700 13px system-ui', 'right');
-    text(g, `sin = ${fmt.n(A * Math.sin(th))}`, 10, P.Y(-1.12), COL.blue, `${sinOn ? 700 : 500} 13px system-ui`);
-    text(g, `cos = ${fmt.n(A * Math.cos(th))}`, 10, P.Y(-1.28), COL.purple, `${sinOn ? 500 : 700} 13px system-ui`);
-    text(g, running ? '' : 'paused', 10, boxY + 12, '#64748b', '600 12px system-ui');
+    text(g, `angle ${deg}°`, cx + r1, boxY + 12, '#b45309', '700 14px "Hand Digits", "Kalam", system-ui', 'right');
+    text(g, `sin = ${fmt.n(A * Math.sin(th))}`, 10, P.Y(-1.12), COL.blue, `${sinOn ? 700 : 500} 14px "Hand Digits", "Kalam", system-ui`);
+    text(g, `cos = ${fmt.n(A * Math.cos(th))}`, 10, P.Y(-1.28), COL.purple, `${sinOn ? 500 : 700} 14px "Hand Digits", "Kalam", system-ui`);
+    text(g, running ? '' : 'paused', 10, boxY + 12, '#64748b', '600 13px "Hand Digits", "Kalam", system-ui');
     g.restore();
     // matching dot on the wave at "now"
     g.beginPath(); g.arc(P.X(0), P.Y(A * F(th)), 7, 0, TAU); g.fillStyle = COL.orange; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke();
@@ -626,7 +752,7 @@ function loop(now) {
     else { const n = noteName(f); html = `<b>${fmt.hz(f)}</b> means the air wiggles ${Math.round(f)} times each second. That’s the note <b>${n.name}</b>${Math.abs(n.cents) > 5 ? ` (${n.cents > 0 ? '+' : ''}${n.cents}¢)` : ''}.<br><b>Pitch</b> = frequency: more wiggles → higher note.<br><b>Loudness</b> = amplitude: bigger wiggles → louder.`; }
     html += `<br><br>The dot spins around the circle. Its <b style="color:${COL.blue}">height</b> draws the <b>sine</b> wave; its <b style="color:${COL.purple}">sideways position</b> is the <b>cosine</b>. The dashed orange line shows that the dot’s height <i>is</i> the wave’s height right now (the left edge of the graph).${sinOn ? '' : ' For cosine, follow the <b style="color:#7c3aed">ghost dot 90° ahead</b>: cosine is just sine with a 90° head start.'}`;
     setHTML(info, html);
-    setHTML(eq, `y = ${fmt.n(A)} × ${st.fn}(2π × ${fmt.n(f, 1)} × t + ${sP.value}°)`);
+    setHTML(eq, `y = ${fmt.n(A)} × ${st.fn}(2π × ${fmt.n(f, 1)} × t + ${sP.value}°)` + (sound ? `<div class="note">note: <b>${noteName(f).name}</b></div>` : ''));
     sb.note.style.opacity = sound ? 0.5 : 1;
   };
 })();
@@ -637,10 +763,10 @@ function loop(now) {
 (function () {
   const T = mkTab('mix', 'Mixing waves');
   const st = { mode: 'slow' };
-  const cv = el('canvas', { class: 'tall' }); T.stage.append(cv);
+  const cv = el('canvas', { class: 'tall', style: 'height:560px' }); T.stage.append(cv);
   const info = el('div', { class: 'explain', style: 'margin-top:12px' }); T.stage.append(info);
 
-  const c0 = card(T.panel, 'Mode');
+  const c0 = card(T.panel, 'Playback', 'compact');
   const modeSeg = seg(c0, [['slow', 'Slow motion'], ['sound', 'Real sound']], 'slow', k => { st.mode = k; configure(); });
   const c1 = card(T.panel, '<span class="dot" style="background:#2563eb"></span>Wave 1'); c1.firstChild.innerHTML = `<span class="dot" style="background:${COL.blue}"></span>Wave 1`;
   const sA1 = slider(c1, { label: 'Amplitude', min: 0, max: 1, step: 0.05, value: 0.8, fmt: v => fmt.n(v) });
@@ -649,12 +775,12 @@ function loop(now) {
   const sA2 = slider(c2, { label: 'Amplitude', min: 0, max: 1, step: 0.05, value: 0.6, fmt: v => fmt.n(v) });
   const sF2 = slider(c2, { label: 'Frequency', min: 1, max: 12, step: 0.5, value: 5, fmt: fmt.hz });
   const sP2 = slider(c2, { label: 'Phase', min: 0, max: 360, step: 5, value: 0, fmt: v => v + '°' });
-  const c3 = card(T.panel, 'View');
+  const c3 = c0; // zoom + sum live in the Playback card
   const sW = slider(c3, { label: 'Zoom (time window)', min: 0.5, max: 4, step: 0.5, value: 1, fmt: fmt.t });
   const showSum = checkbox(c3, 'Show the combined wave (sum)', true);
-  const anim = checkbox(c3, 'Animate (slow motion only)', false);
-  const sb = soundBtn(c3, () => st.mode === 'sound' ? [{ f: sF1.value, a: sA1.value, phi: 0 }, { f: sF2.value, a: sA2.value, phi: sP2.value * Math.PI / 180 }] : null, 'Switch to “Real sound” to hear the mix.');
-  const c4 = card(T.panel, 'Try these');
+  const anim = checkbox(c0, 'Animate (slow motion only)', false);
+  const sb = soundBtn(c0, () => st.mode === 'sound' ? [{ f: sF1.value, a: sA1.value, phi: 0 }, { f: sF2.value, a: sA2.value, phi: sP2.value * Math.PI / 180 }] : null, 'Switch to “Real sound” to hear the mix.');
+  const c4 = card(T.panel, 'Try these', 'learnish');
   const presets = [
     ['Beats (two close pitches)', { mode: 'sound', A1: .8, f1: 440, A2: .8, f2: 444, ph: 0, win: 1 }],
     ['Cancel out (opposite waves)', { mode: 'slow', A1: .7, f1: 3, A2: .7, f2: 3, ph: 180, win: 1 }],
@@ -734,7 +860,7 @@ function loop(now) {
     get: { src: () => st.src, I: () => sV.value / sR.value },
     el: { V: sV.el, R: sR.el, F: sF.el, src: srcSeg.el, read: c2 }
   };
-  const c3 = card(T.panel, 'Water-pipe picture');
+  const c3 = card(T.panel, 'Water-pipe picture', 'learnish');
   c3.append(el('div', { class: 'hint', style: 'font-size:14px;color:#334155' }, '<b>Voltage</b> = water pressure. <b>Current</b> = how much water flows. <b>Resistance</b> = a narrow pipe: harder to push water through, so less flows.<br><b>Ohm’s Law:</b> I = V ÷ R'));
 
   T.render = (now, dt) => {
@@ -751,8 +877,8 @@ function loop(now) {
     const M = Ipk * 1.25;
     const P2 = plot(g, { x: 62, y: mT + hh + gap, w: w - 78, h: hh }, { x0: 0, x1: 1, y0: ac ? -M : 0, y1: M, xf: fmt.t, xl: 'time →', yl: 'current (mA)', yf: v => +(v * 1000).toPrecision(3), yn: 4 });
     curve(g, P2, If, COL.red, 3.5);
-    text(g, 'Voltage across the resistor', P1.box.x + 8, P1.box.y + 14, COL.blue, '700 13px system-ui');
-    text(g, 'Current through it (note: this graph’s scale changes!)', P2.box.x + 8, P2.box.y + 14, COL.red, '700 13px system-ui');
+    text(g, 'Voltage across the resistor', P1.box.x + 8, P1.box.y + 14, COL.blue, '700 14px "Hand Digits", "Kalam", system-ui');
+    text(g, 'Current through it (note: this graph’s scale changes!)', P2.box.x + 8, P2.box.y + 14, COL.red, '700 14px "Hand Digits", "Kalam", system-ui');
     vline(g, P1, u, '#475569'); vline(g, P2, u, '#475569'); dotAt(g, P1, u, vf(u), COL.blue); dotAt(g, P2, u, If(u), COL.red);
     const Pw = ac ? V * Ipk / 2 : V * Ipk;
     ro([fmt.i(Ipk) + (ac ? ' peak' : ''), fmt.p(Pw) + (ac ? ' avg' : ''), ac ? 'at the same time' : 'steady']);
@@ -775,7 +901,7 @@ function loop(now) {
   const c2 = card(T.panel, 'Readouts');
   const ro = readouts(c2, ['Time constant  τ = R × C', 'Charge reached by 1 s', 'Right now: capacitor voltage', 'Right now: stored charge Q = C × V']);
   T.api = { s: { V: sV, R: sR, C: sC }, get: { tau: () => sR.value * sC.value }, el: { V: sV.el, R: sR.el, C: sC.el, read: c2, graph: cv } };
-  const c3 = card(T.panel, 'Bucket picture');
+  const c3 = card(T.panel, 'Bucket picture', 'learnish');
   c3.append(el('div', { class: 'hint', style: 'font-size:14px;color:#334155' }, 'A capacitor is a <b>bucket for charge</b>. The resistor is the <b>narrow hose</b> filling it. Big bucket (C) or narrow hose (R) = slow to fill. After <b>one τ</b> it’s about <b>63%</b> full; after <b>5τ</b> it’s basically full.'));
 
   T.render = (now, dt) => {
@@ -789,12 +915,12 @@ function loop(now) {
     const mT = 12, gap = 40, mB = 34, hh = (h - mT - gap - mB) / 2;
     const P1 = plot(g, { x: 62, y: mT, w: w - 78, h: hh }, { x0: 0, x1: 2, y0: 0, y1: Vs * 1.15, xf: fmt.t, yl: 'voltage (V)', yn: 4 });
     curve(g, P1, Vsrc, COL.grey, 2.5, [7, 5]); curve(g, P1, Vc, COL.blue, 4);
-    if (tau < ON) { vline(g, P1, tau, '#0f766e'); dotAt(g, P1, tau, Vc(tau), '#0f766e', 6); text(g, `after 1τ: ${fmt.n(63.2, 1)}%`, P1.X(tau) + 8, P1.Y(Vc(tau)) + 16, '#0f766e', '700 13px system-ui'); }
-    text(g, 'Capacitor voltage (blue) — battery switched ON for 1 s, then OFF', P1.box.x + 8, P1.box.y + 14, COL.blue, '700 13px system-ui');
+    if (tau < ON) { vline(g, P1, tau, '#0f766e'); dotAt(g, P1, tau, Vc(tau), '#0f766e', 6); text(g, `after 1τ: ${fmt.n(63.2, 1)}%`, P1.X(tau) + 8, P1.Y(Vc(tau)) + 16, '#0f766e', '700 14px "Hand Digits", "Kalam", system-ui'); }
+    text(g, 'Capacitor voltage (blue) — battery switched ON for 1 s, then OFF', P1.box.x + 8, P1.box.y + 14, COL.blue, '700 14px "Hand Digits", "Kalam", system-ui');
     const Im = Vs / R * 1.2;
     const P2 = plot(g, { x: 62, y: mT + hh + gap, w: w - 78, h: hh }, { x0: 0, x1: 2, y0: -Im, y1: Im, xf: fmt.t, xl: 'time →', yl: 'current (mA)', yf: v => +(v * 1000).toPrecision(3), yn: 4 });
     curve(g, P2, Ic, COL.red, 3.5);
-    text(g, 'Current into the capacitor (negative = flowing back out)', P2.box.x + 8, P2.box.y + 14, COL.red, '700 13px system-ui');
+    text(g, 'Current into the capacitor (negative = flowing back out)', P2.box.x + 8, P2.box.y + 14, COL.red, '700 14px "Hand Digits", "Kalam", system-ui');
     vline(g, P1, tc, '#475569'); vline(g, P2, tc, '#475569'); dotAt(g, P1, tc, vcNow, COL.blue); dotAt(g, P2, tc, iNow, COL.red);
     const v1 = Vc(ON);
     ro([fmt.t(tau), `${Math.round(v1 / Vs * 100)}% (${fmt.n(v1)} V)`, fmt.n(vcNow) + ' V', (C * vcNow * 1000 >= 0.1 ? fmt.n(C * vcNow * 1000, 2) + ' mC' : fmt.n(C * vcNow * 1e6, 1) + ' µC')]);
@@ -858,8 +984,8 @@ function loop(now) {
     const P2 = plot(g, { x: 62, y: mT + h1 + gap, w: w - 78, h: h2 }, { xlog: true, x0: 1, x1: 1e6, y0: 0, y1: 1.1, yticks: [0, 0.25, 0.5, 0.75, 1], yf: v => Math.round(v * 100) + '%', xf: fmt.hz, xl: 'input frequency →', yl: 'output size' });
     curve(g, P2, x => 1 / Math.sqrt(1 + (x / fc) ** 2), COL.purple, 3.5);
     hline(g, P2, Math.SQRT1_2, '#cbd5e1');
-    if (fc > 1 && fc < 1e6) { vline(g, P2, fc, COL.green); text(g, `cutoff ${fmt.hz(fc)}`, P2.X(fc) + 6, P2.box.y + 14, COL.green, '700 13px system-ui'); }
-    text(g, 'Frequency response: how much of each frequency gets through', P2.box.x + 8, P2.box.y + h2 - 14, COL.purple, '700 13px system-ui');
+    if (fc > 1 && fc < 1e6) { vline(g, P2, fc, COL.green); text(g, `cutoff ${fmt.hz(fc)}`, P2.X(fc) + 6, P2.box.y + 14, COL.green, '700 14px "Hand Digits", "Kalam", system-ui'); }
+    text(g, 'Frequency response: how much of each frequency gets through', P2.box.x + 8, P2.box.y + h2 - 14, COL.purple, '700 14px "Hand Digits", "Kalam", system-ui');
     dotAt(g, P2, Math.min(1e6, Math.max(1, f)), G, COL.orange, 7);
     ro([fmt.hz(fc), Math.round(G * 1000) / 10 + '%', st.shape === 'sine' ? `${fmt.n(-ph * 180 / Math.PI, 0)}° (${fmt.t(-ph / (TAU * f))})` : '—']);
     const verdict = f < fc * 0.3 ? 'Low frequency: it passes through almost unchanged.' : f > fc * 3 ? 'High frequency: the capacitor can’t keep up, so the output is squashed.' : 'Near the cutoff: the output is partly squashed.';
@@ -891,7 +1017,10 @@ function loop(now) {
       <li>Explore freely; there’s no wrong way to move a slider. Turn the volume down a little before playing sounds.</li>
     </ol>
     <h3>Privacy</h3>
-    <p>To see which lessons are most useful, the site counts anonymous things like page views, which tabs are used and which tutorials and quizzes are finished. It uses a random ID stored in your browser. It doesn’t collect names, emails or anything you type. Your trophies and progress are saved only in your own browser.</p>
+    <p>We respect your privacy and collect limited usage data to improve the website and its educational content.</p>
+    <p><b>Usage Analytics:</b> We collect basic usage information, such as page views, feature interactions, and completion of tutorials, quizzes, and challenges. This information helps us understand how the website is used and improve the learning experience.</p>
+    <p><b>Data Collection:</b> Analytics are associated with a randomly generated identifier stored in your browser. We do not collect your name, email address, or the content of your responses or other text you enter.</p>
+    <p><b>Local Storage:</b> Your learning progress, achievements, and trophies are stored locally in your browser and are not transmitted to our servers. Clearing your browser’s site data may reset your progress.</p>
   `));
   const c1 = card(T.panel, 'Source code');
   c1.append(el('div', {}, 'Wave Visualizer is open source on GitHub:'),
@@ -925,7 +1054,7 @@ lessons('basics', [
     { glow: ['A'], hint: 'Drag the glowing <b>Amplitude</b> slider all the way to the right.', show: { A: 1 }, do: 'Make the amplitude as big as it goes: <b>1.0</b>.', check: a => a.A >= 1,
       ok: 'A bigger swing. Notice the <b>frequency didn’t change</b>, still 2 cycles per second. Amplitude and frequency are separate things.' },
     { glow: ['mode', 'play'], say: 'In sound, amplitude means <b>loudness</b>. Turn your volume down a little first.',
-      hint: 'In the <b>Wave type</b> box, click <b>Real sound</b>. Then click the big green <b>Play sound</b> button.', show: T => { setVals(T, { mode: 'sound' }); playIt(T); }, do: 'Switch to <b>Real sound</b>, then press <b>Play sound</b>.', check: a => a.mode === 'sound' && a.playing,
+      hint: 'In the <b>Wave</b> box, click <b>Real sound</b>. Then click the <b>Play sound</b> button.', show: T => { setVals(T, { mode: 'sound' }); playIt(T); }, do: 'Switch to <b>Real sound</b>, then press <b>Play sound</b>.', check: a => a.mode === 'sound' && a.playing,
       ok: 'You’re hearing a pure sine wave, the simplest sound there is.' },
     { glow: ['A'], hint: 'Keep the sound playing and drag <b>Amplitude</b> to the left until it says 0.2.', show: T => { setVals(T, { A: 0.2 }); playIt(T); }, do: 'While it plays, slide the amplitude down to <b>0.2</b> or less.', check: a => a.playing && a.A <= 0.2,
       ok: 'Quieter: same note, smaller wiggles. <b>Amplitude = loudness.</b>' }
@@ -942,7 +1071,7 @@ lessons('basics', [
   { id: 'b-pitch', title: 'Pitch: hearing frequency', steps: [
     { setup: { mode: 'sound', fn: 'sin', A: 0.5, F: 220, P: 0 },
       say: 'Sound is air wiggling back and forth <b>very</b> fast. The frequency of those wiggles is the <b>pitch</b>: more wiggles per second = a higher note.<br>In this mode the graph shows only 10 milliseconds (1/100 of a second).' },
-    { glow: ['play'], hint: 'Click the big green <b>Play sound</b> button on the right.', show: T => playIt(T), do: 'Press <b>Play sound</b>. This is 220 Hz, the note <b>A3</b>.', check: a => a.playing, ok: 'That’s A3. Keep it playing.' },
+    { glow: ['play'], hint: 'Click the <b>Play sound</b> button on the right.', show: T => playIt(T), do: 'Press <b>Play sound</b>. This is 220 Hz, the note <b>A3</b>.', check: a => a.playing, ok: 'That’s A3. Keep it playing.' },
     { glow: ['F'], setup: { mode: 'sound' }, hint: '220 × 2 = 440. Drag <b>Frequency</b> to the right until it says about 440 Hz (anything from 434 to 446 counts).', show: T => { setVals(T, { F: 440 }); playIt(T); }, do: 'Slowly <b>double</b> the frequency to about <b>440 Hz</b>.', check: a => a.playing && near(a.F, 440, 0.015),
       ok: 'That’s <b>A4</b>, the same note, one <b>octave</b> higher. Doubling the frequency always jumps up one octave. Count the wiggles in the graph: twice as many.' },
     { hint: 'Going up one octave always <b>doubles</b> the frequency.', quiz: { q: 'A4 is 440 Hz. What is A5, one octave higher?', options: ['660 Hz', '880 Hz', '450 Hz'], answer: 1, why: 'Double 440 = 880 Hz. Try it on the slider.' } },
@@ -958,13 +1087,13 @@ lessons('basics', [
     { glow: ['P'], hint: '180° is half a lap, so put the <b>Phase</b> slider halfway along.', show: { P: 180 }, do: 'Now try <b>180°</b>.', check: a => a.P === 180,
       ok: 'Half a lap ahead, so it starts going <b>down</b> first. It’s the original wave flipped upside down.' },
     { hint: 'Picture the runner. A full lap of the track is 360°. Where are you after running exactly one full lap?', quiz: { q: 'Which phase makes the wave look exactly the same as 0°?', options: ['90°', '180°', '360°'], answer: 2, why: 'A full lap (360°) brings you right back to where you started, so 360° looks just like 0°.' } },
-    { glow: ['anim', 'P'], hint: 'Tick the <b>Animate</b> box under the sliders, or press <b>Play</b> under the graph.', show: { anim: true }, do: 'Turn on <b>Animate</b>, then drag the phase around while it moves.', check: a => a.anim,
+    { glow: ['anim', 'P'], hint: 'Press the <b>Play</b> button in the <b>Wave</b> box, next to Play sound.', show: { anim: true }, do: 'Press <b>Play</b> to start the animation, then drag the phase around while it moves.', check: a => a.anim,
       ok: 'Phase just <b>slides the wave sideways</b> in time. Engineers use phase to line signals up, or to make them cancel each other out (see the <b>Mix Waves</b> tab!).' }
   ] },
   { id: 'b-cos', title: 'Sine vs. cosine', steps: [
     { setup: { mode: 'slow', fn: 'sin', anim: true, A: 0.8, F: 1, P: 0 }, glow: ['circle'],
       say: 'On the spinning-dot picture: the dot’s <b style="color:#2563eb">height</b> is the <b>sine</b>, and its <b style="color:#7c3aed">sideways position</b> is the <b>cosine</b>. They are the <i>same</i> wave, just watched from two directions.' },
-    { glow: ['fn'], hint: 'In the <b>Wave type</b> box at the top right, click <b>Cosine</b>.', show: { fn: 'cos' }, do: 'Switch the wave type to <b>Cosine</b>.', check: a => a.fn === 'cos',
+    { glow: ['fn'], hint: 'In the <b>Wave</b> box at the top right, click <b>Cosine</b>.', show: { fn: 'cos' }, do: 'Switch the wave type to <b>Cosine</b>.', check: a => a.fn === 'cos',
       ok: 'It starts at the top, exactly like sine with a 90° phase. <b>Cosine = sine with a 90° head start.</b>' },
     { glow: ['P'], hint: 'Cosine already has a 90° head start. How many more degrees until it has gone a full lap (360°)? 360 − 90 = ?', show: { fn: 'cos', P: 270 }, do: 'Puzzle: keep <b>Cosine</b> selected and find a phase that makes it look like plain <b>sine</b> again (starting in the middle, going up).', check: a => a.fn === 'cos' && a.P === 270,
       ok: 'Cosine already has 90° of head start. 90° + 270° = 360° = a full lap = back to sine.' }
@@ -996,7 +1125,7 @@ lessons('mix', [
   { id: 'm-beats', title: 'Beats: the wah-wah effect', steps: [
     { setup: { mode: 'sound', sum: true, A1: 0.7, F1: 440, A2: 0.7, F2: 440, P2: 0, W: 1 },
       say: 'When two notes are <b>almost</b> the same pitch, they drift in and out of step: lined up (loud), then opposite (quiet), then lined up again. That pulsing “wah-wah-wah” is called <b>beats</b>. (Turn the volume down a little first.)' },
-    { glow: ['play'], hint: 'Click the green <b>Play sound</b> button in the <b>View</b> box.', show: T => playIt(T), do: 'Press <b>Play sound</b>. Both waves are 440 Hz, so you hear one steady note.', check: a => a.playing, ok: 'Steady. Keep it playing.' },
+    { glow: ['play'], hint: 'Click the <b>Play sound</b> button in the <b>Playback</b> box.', show: T => playIt(T), do: 'Press <b>Play sound</b>. Both waves are 440 Hz, so you hear one steady note.', check: a => a.playing, ok: 'Steady. Keep it playing.' },
     { glow: ['F2'], setup: { mode: 'sound' }, hint: 'Drag wave 2’s <b>Frequency</b> a tiny bit to the right. Watch the number and stop between 442 and 446 Hz. Keep the sound on.', show: T => { setVals(T, { F2: 444 }); playIt(T); }, do: 'Very slowly nudge wave 2 up to about <b>444 Hz</b> and listen.', check: a => a.playing && a.F2 >= 442 && a.F2 <= 446,
       ok: a => `Hear the pulsing? Watch the purple sum swell and shrink. Beats per second = the difference = about <b>${Math.round(Math.abs(a.F2 - a.F1))}</b>.` },
     { hint: 'Beats per second = the <b>difference</b> between the two frequencies.', quiz: { q: 'Two guitar strings play 440 Hz and 443 Hz. How many beats per second?', options: ['3', '443', '883'], answer: 0, why: '443 − 440 = 3 beats per second. Musicians tune by turning the peg until the beats slow down and disappear.' } }
@@ -1004,7 +1133,7 @@ lessons('mix', [
   { id: 'm-harmony', title: 'Why some notes sound good together', steps: [
     { setup: { mode: 'sound', sum: true, A1: 0.6, F1: 220, A2: 0.6, F2: 440, P2: 0, W: 0.02 },
       say: 'When two frequencies make a <b>simple ratio</b> like 2 : 1 or 3 : 2, their wiggles line up often, and the sum makes a neat, repeating pattern. Our ears tend to like that.' },
-    { glow: ['play', 'graph'], hint: 'Click the green <b>Play sound</b> button in the <b>View</b> box.', show: T => playIt(T), do: 'Press <b>Play</b>. This is an <b>octave</b>: 220 + 440 Hz (ratio 2 : 1). Look at the tidy pattern in the sum.', check: a => a.playing, ok: 'Smooth and pleasant.' },
+    { glow: ['play', 'graph'], hint: 'Click the <b>Play sound</b> button in the <b>Playback</b> box.', show: T => playIt(T), do: 'Press <b>Play</b>. This is an <b>octave</b>: 220 + 440 Hz (ratio 2 : 1). Look at the tidy pattern in the sum.', check: a => a.playing, ok: 'Smooth and pleasant.' },
     { glow: ['F2'], setup: { mode: 'sound' }, hint: '220 × 1.5 = 330. Drag wave 2’s <b>Frequency</b> left until it reads about 330 Hz.', show: { F2: 330 }, do: 'Change wave 2 to about <b>330 Hz</b> (ratio 3 : 2, called a <b>perfect fifth</b>).', check: a => near(a.F2, 330, 0.01),
       ok: 'Still pleasant. The pattern now repeats every 2 cycles of wave 1. Lots of songs are built from fifths.' },
     { glow: ['F2'], setup: { mode: 'sound' }, hint: 'Nudge wave 2’s <b>Frequency</b> up until it reads about 350 Hz.', show: { F2: 350 }, do: 'Now try a messy ratio, like about <b>350 Hz</b>.', check: a => near(a.F2, 350, 0.01),
@@ -1074,7 +1203,7 @@ lessons('filter', [
       ok: a => `The cutoff dropped to <b>${fmt.hz(a.fc)}</b>, 10× lower. A bigger bucket fills more slowly, so only slower wiggles get through.` },
     { glow: ['R', 'C'], hint: 'fc = 1 ÷ (2π × R × C). Keep R = 1 kΩ and you need C ≈ 160 nF. Or keep C = 1 µF and make R ≈ 160 Ω.', show: { R: 1000, C: 159e-9 }, do: 'Engineer challenge: choose R and C so the cutoff is about <b>1 kHz</b>.', check: a => near(a.fc, 1000, 0.08),
       ok: 'That’s a working filter design. Engineers do exactly this math for speakers, radios and phones.' },
-    { glow: ['play', 'F'], hint: 'Click the green <b>Play sound</b> button in the <b>Parts</b> box, then drag <b>Input frequency</b>.', show: T => playIt(T), do: 'Press <b>Play sound</b> (volume down a little) and slide the frequency from low to high. Hear it fade?', check: a => a.playing,
+    { glow: ['play', 'F'], hint: 'Click the <b>Play sound</b> button in the <b>Parts</b> box, then drag <b>Input frequency</b>.', show: T => playIt(T), do: 'Press <b>Play sound</b> (volume down a little) and slide the frequency from low to high. Hear it fade?', check: a => a.playing,
       ok: 'Keep sliding: above the cutoff, the filter makes the tone quieter and quieter.' }
   ] },
   { id: 'f-sq', title: 'Smoothing a square wave', steps: [
@@ -1105,7 +1234,7 @@ challenges('basics', [
     quiz: { q: 'A hummingbird’s wings beat <b>50 times per second</b>. How long does one wingbeat take?', options: ['0.5 s', '0.02 s', '50 s'], answer: 1, why: '1 ÷ 50 = 0.02 s, just 20 milliseconds per flap.' },
     hint: 'Wingbeats per second is a frequency. Use period = 1 ÷ frequency.' }] },
   { id: 'cb-e5', title: 'Find the note E5', stars: 2, steps: [{ setup: { mode: 'sound', fn: 'sin', A: 0.5, F: 220, P: 0 },
-    do: 'Play the note <b>E5</b> (in tune!). The note name shows in the blue box under the graph.', check: a => a.playing && (n => n.name === 'E5' && Math.abs(n.cents) <= 10)(noteName(a.F)),
+    do: 'Play the note <b>E5</b> (in tune!). The note name shows in <b>The math</b> box, under the equation.', check: a => a.playing && (n => n.name === 'E5' && Math.abs(n.cents) <= 10)(noteName(a.F)),
     hint: 'E5 is somewhere between 600 and 700 Hz. Press Play, then slide slowly and watch the note name.', ok: 'E5 ≈ 659 Hz. Pianos tune every key to an exact frequency like this.' }] },
   { id: 'cb-2oct', title: 'Two octaves up', stars: 3, steps: [{ setup: { mode: 'sound', fn: 'sin', A: 0.5, F: 330, P: 0 },
     do: 'A3 is 220 Hz. Play the note exactly <b>two octaves higher</b> than A3.', check: a => a.playing && near(a.F, 880, 0.012),
@@ -1184,6 +1313,24 @@ challenges('filter', [
 /* ----- start ----- */
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 window.scrollTo(0, 0);
+/* ================= settings: theme ================= */
+(function () {
+  const gear = document.getElementById('gear'), box = document.getElementById('settings'), seg = document.getElementById('theme-seg');
+  const mq = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
+  const apply = () => {
+    const pref = store.get('wv-theme') || 'auto';
+    const dark = pref === 'dark' || (pref === 'auto' && mq && mq.matches);
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.theme === pref));
+  };
+  if (mq) (mq.addEventListener ? mq.addEventListener('change', apply) : mq.addListener(apply));
+  const show = on => { box.hidden = !on; gear.setAttribute('aria-expanded', on); };
+  gear.addEventListener('click', e => { e.stopPropagation(); show(box.hidden); });
+  seg.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; store.set('wv-theme', b.dataset.theme); apply(); });
+  document.addEventListener('click', e => { if (!box.hidden && !box.contains(e.target)) show(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !box.hidden) { show(false); gear.focus(); } });
+  apply();
+})();
 Metrics.track('pageview');
 // count interactions per tab: slider releases, button clicks, graph drags, checkbox toggles
 const tabOf = n => { const sec = n.closest && n.closest('section.tab'); return sec ? sec.id.replace('tab-', '') : null; };

@@ -16,12 +16,15 @@ The app has five topics, each with a live graph, controls, guided tutorials and 
 
 ### Ways to learn
 
-- **Guided tutorials (18).** Each one explains an idea and then asks the student to change something, for example "drag Phase to 90°". The relevant control is highlighted, the app detects when the step is done, and then explains the result. Some steps are short multiple-choice questions. Every interactive step has a hint, and tutorials also offer "Show me", which performs the step.
-- **Challenges (25).** Harder, open-ended goals with no step-by-step help, such as making two waves cancel, finding the note E5, getting 60 mA from 3 V, or designing a filter with its cutoff at middle C. Each is marked Easy, Medium or Hard and checked automatically. Hints are available, but there is no "Show me".
-- **Direct manipulation.** On the Wave basics graph you can drag the point around the circle to move through time, drag the dashed amplitude lines, and drag the handle at the end of one cycle to change the frequency.
-- **Sound.** Waves can be played through the speakers. Turn the volume down a little first.
+**Guided tutorials.** There are 18 interactive tutorials across the five topics. Each tutorial introduces a concept and walks you through a series of exercises and short quizzes. For example, you might be asked to change the phase of a wave to 90° and observe what happens. If you get stuck, you can ask for a hint or use "Show me" to see how it's done.
 
-Tutorial and challenge progress is saved in the browser's localStorage on that device.
+**Challenges.** There are 25 challenges, grouped into Easy, Medium and Hard. Try making two waves cancel each other out, finding the frequency of a musical note, or designing your own RC filter. You can use hints, but you'll need to figure out the solution yourself.
+
+**Explore on your own.** You don't have to follow a tutorial. Play around with the sliders, drag points on the graphs and experiment with different values to see how waves and circuits behave.
+
+**Listen to waves.** Play waves through your speakers to hear how frequency affects pitch, how amplitude affects loudness, and what happens when you combine different waves.
+
+Your tutorial and challenge progress is automatically saved in your browser, so you can pick up where you left off.
 
 ## Running it
 
@@ -37,11 +40,16 @@ It works with a mouse or a touchscreen.
 
 ```
 index.html          the app: styles, graphs, sound, tutorials, challenges, About page
-server.js           small Node server: serves the page, collects usage events, exposes metrics
+server.js           small Node server: serves the page and fonts, collects usage events, exposes metrics
+fonts/              self-hosted handwriting fonts (Kalam, Caveat) and their licences
 Dockerfile          runs server.js
 docker-compose.yml  runs the container
 README.md           this file
 ```
+
+## Fonts
+
+The notebook look uses two handwriting fonts from Google Fonts, stored in `fonts/` so the page works offline and makes no requests to third parties: [Kalam](https://fonts.google.com/specimen/Kalam) for body text and [Caveat](https://fonts.google.com/specimen/Caveat) for headings. Both are licensed under the SIL Open Font License 1.1; the licence texts are in `fonts/OFL-Kalam.txt` and `fonts/OFL-Caveat.txt`.
 
 ## Usage metrics
 
